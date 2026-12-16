@@ -290,6 +290,27 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
 
 /* ───────── Aufträge (L1 → L4) ───────── */
 .au-sel{max-width:min(520px,100%)}
+/* Gedächtnis (seit 15.12.2026) */
+.gd-wolke{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.gd-is{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:4px 14px;padding:11px 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass)}
+.gd-is.weg{border-style:dashed}
+.gd-is .id{font:600 12px/1.45 var(--mono);color:var(--teal-text,var(--teal));word-break:break-all}
+.gd-is .id small{display:block;font-weight:500;color:var(--text-3)}
+.gd-is .ti{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.gd-is .tx{font-size:13.5px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere;color:var(--text-2);margin-top:2px}
+.gd-is .tx.kurz{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gd-is .mt{grid-column:2;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.gd-is .kn{grid-column:3;grid-row:1;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.tag.gd{cursor:pointer}
+.tag.gd b{font-weight:500;margin-left:6px;opacity:.6;cursor:pointer;padding:0 2px}
+.tag.gd.k-cl{color:var(--amber-text,var(--amber));border-color:color-mix(in srgb,var(--amber) 45%,transparent)}
+.tag.gd.k-fc,.tag.gd.k-bc{color:var(--teal-text,var(--teal));border-color:color-mix(in srgb,var(--teal) 45%,transparent)}
+.tag.gd.k-sig,.tag.gd.k-if{color:var(--info,#7FA9F5);border-color:color-mix(in srgb,var(--info,#7FA9F5) 45%,transparent)}
+.tag.gd.k-fn{color:var(--text-2);border-style:dashed}
+.tag.gd.k-hand{color:var(--text);border-color:var(--line-hi)}
+.gd-neu{height:22px;width:110px;border-radius:100px;border:1px dashed var(--line);background:transparent;color:var(--text);font:500 12px/1 var(--mono);padding:0 8px}
+.gd-neu:focus{outline:none;border-color:var(--line-hi)}
+@media (max-width:720px){.gd-is{grid-template-columns:minmax(0,1fr)}.gd-is .mt,.gd-is .kn{grid-column:1;grid-row:auto;align-items:flex-start;flex-direction:row;flex-wrap:wrap}}
 .au-info{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:2px 0 10px}
 .au-info b{font-size:15px}
 .au-info span{font:500 12px/1.3 var(--mono);color:var(--text-3)}
@@ -472,6 +493,7 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
     <button type="button" data-r="bestand" class="an">Bestand</button>
     <button type="button" data-r="auftraege">Aufträge</button>
     <button type="button" data-r="interfaces">Interfaces</button>
+    <button type="button" data-r="gedaechtnis">Gedächtnis</button>
     <button type="button" data-r="vergleich">Vergleich</button>
     <button type="button" data-r="pruefung">Prüfung</button>
     <button type="button" data-r="staende">Stände</button>
@@ -518,6 +540,23 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
     <div id="ifOffen"></div>
     <div class="liste" id="ifListe"></div>
     <p class="hinweis" style="margin-top:12px"><b>SystemInterface</b> – Gruppe von Eingängen oder Ausgängen mit gleichen systemischen Anforderungen und physikalischem Zusammenhang, an der Systemgrenze (Steuergerät) oder an einer Clustergrenze. Physik, Zeit- und Fehlerverhalten stehen als Datenblatt am Interface; was das System damit tut, ist eine L2 (Systemgrenze) bzw. L3 (Clustergrenze), die auf das Interface verweist. Die Signale kommen aus der Wirkkettenanalyse im Schaltplan.</p>
+  </section>
+
+  <section class="ansicht" id="v-gedaechtnis" aria-label="Gedächtnis">
+    <div class="leiste">
+      <input class="feld such" id="gdSuch" type="search" placeholder="ID, Titel, Freitext oder Tag suchen" autocomplete="off" spellcheck="false" aria-label="Gedächtnis durchsuchen">
+      <button type="button" class="chip an" data-gdf="alle">Alle</button>
+      <button type="button" class="chip" data-gdf="export">In der Planungsdatei</button>
+      <button type="button" class="chip" data-gdf="weg">Nicht mehr im Export</button>
+      <button type="button" class="chip" data-gdf="ohne">Ohne Tag</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn klein" id="gdSichern">Gedächtnis sichern</button>
+      <button type="button" class="btn klein" id="gdLaden" data-schreib>Sicherung zusammenführen</button>
+      <input type="file" id="gdDatei" accept=".json,application/json" hidden>
+    </div>
+    <div class="gd-wolke" id="gdWolke"></div>
+    <div class="liste" id="gdListe"></div>
+    <p class="hinweis" style="margin-top:12px"><b>Gedächtnis</b> – jedes Issue, das je in der Planungsdatei stand, mit seinem Freitext. Es bleibt, auch wenn das Issue aus dem Export fällt, und nur auf diesem Gerät. <b>Tags</b> kommen von selbst aus Namen, die im Freitext oder Titel stehen: Cluster, Komponenten, Funktionen und Signale aus dem Schaltplan, Interfaces von hier und BC/FC aus der Planung. Eigene Tags kommen dazu; ein Klick auf × blendet einen Tag für dieses Issue aus. Klick auf einen Tag filtert.</p>
   </section>
 
   <section class="ansicht" id="v-vergleich" aria-label="Vergleich">
@@ -1621,6 +1660,64 @@ WBTor({
 
 </script>
 <script>
+/* ═══ WBGedaechtnis · Issue-Archiv (gemeinsam für KapazitätenPlaner und Anforderungsbuch, seit 15.12.2026) ═══
+   Jedes Issue, das einmal in der Planungsdatei stand, bleibt hier mit seinem
+   Freitext erhalten – auch wenn es später aus dem Export fällt. IndexedDB
+   „wb-gedaechtnis“, Store kv, Schlüssel issues. Nur auf diesem Gerät.
+   Eintrag: { id, titel, text, lcs, bc, fcs[], erst, zuletzt, frueher[{bis,text}], tags[], tagsWeg[] }
+   export: { am, ids[] } = welche Issues die letzte Planungsdatei enthielt.
+   Nach jedem Schreiben steht die Zeit in localStorage „wb-gedaechtnis-stand“ (andere Fenster ziehen nach). */
+(function(){
+  if (window.WBGedaechtnis) return;
+  const NAME = 'wb-gedaechtnis', SIGNAL = 'wb-gedaechtnis-stand';
+  const leer = () => ({ app:'wb-gedaechtnis', version:1, issues:{}, export:null });
+  function db(){ return new Promise((ok, nein) => { const r = indexedDB.open(NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => nein(r.error); }); }
+  async function lesen(){
+    const d = await db();
+    return new Promise((ok, nein) => { const q = d.transaction('kv').objectStore('kv').get('issues');
+      q.onsuccess = () => ok(Object.assign(leer(), q.result || {})); q.onerror = () => nein(q.error); });
+  }
+  /* Lesen und Schreiben in einer Transaktion – zwei Fenster verlieren so nichts */
+  async function aendern(fn){
+    const d = await db();
+    return new Promise((ok, nein) => {
+      const t = d.transaction('kv', 'readwrite'), st = t.objectStore('kv'), q = st.get('issues'); let erg;
+      q.onsuccess = () => { const g = Object.assign(leer(), q.result || {}); erg = fn(g); if (erg !== false) st.put(g, 'issues'); };
+      t.oncomplete = () => { if (erg !== false) try { localStorage.setItem(SIGNAL, String(Date.now())); } catch (e) {} ok(erg); };
+      t.onerror = () => nein(t.error);
+    });
+  }
+  const norm = s => String(s == null ? '' : s).replace(/\r\n?/g, '\n').trim();
+  /* liste: Aufträge wie in der Lesekopie des Planers ({id, titel, lcs, bc, fcs[], l1:[{t}]}).
+     opt.export === false: nur archivieren, die Liste gilt nicht als ganze Planungsdatei. */
+  function merken(liste, opt){
+    if (!Array.isArray(liste) || !liste.length) return Promise.resolve(0);
+    const jetzt = new Date().toISOString();
+    return aendern(g => {
+      let n = 0;
+      liste.forEach(x => {
+        if (!x || !x.id) return;
+        const text = norm(x.text != null ? x.text : (x.l1 && x.l1[0] && x.l1[0].t));
+        let e = g.issues[x.id];
+        if (!e) { e = g.issues[x.id] = { id:x.id, erst:jetzt, tags:[], tagsWeg:[] }; n++; }
+        e.titel = x.titel || e.titel || ''; e.lcs = x.lcs || e.lcs || ''; e.bc = x.bc || e.bc || '';
+        e.fcs = [...new Set([...(e.fcs || []), ...(x.fcs || [])])];
+        if (text && text !== e.text) {
+          if (e.text) { e.frueher = [{ bis:jetzt, text:e.text }].concat(e.frueher || []).slice(0, 5); n++; }
+          e.text = text;
+        }
+        e.zuletzt = jetzt;
+      });
+      if (!opt || opt.export !== false) g.export = { am:jetzt, ids:liste.map(x => x && x.id).filter(Boolean) };
+      return n;
+    });
+  }
+  window.WBGedaechtnis = { lesen, aendern, merken, SIGNAL };
+})();
+/* ═══ WBGedaechtnis-Ende */
+</script>
+<script>
 /* ══ Anforderungsbuch ═════════════════════════════════════════
    Liest DOORS-Exporte als ReqIF (.reqif / .reqifz) oder Excel/CSV.
    Jede eingelesene Datei ist ein Stand. Hoheit: die Anforderungen.
@@ -2104,7 +2201,7 @@ function zeichnen(){
     : '<option>Noch kein Stand</option>';
   $('#standWahl').disabled = !S.staende.length;
   kennzahlen(); reiterZahlen();
-  ({ bestand:zBestand, auftraege:zAuftraege, interfaces:zInterfaces, vergleich:zVergleich, pruefung:zPruefung, staende:zStaende })[UI.reiter]();
+  ({ bestand:zBestand, auftraege:zAuftraege, interfaces:zInterfaces, gedaechtnis:zGedaechtnis, vergleich:zVergleich, pruefung:zPruefung, staende:zStaende })[UI.reiter]();
 }
 function kennzahlen(){
   const st = aktStand(); const el = $('#kz');
@@ -2123,6 +2220,7 @@ function reiterZahlen(){
   $('#reiter [data-r="pruefung"]').innerHTML = 'Prüfung' + (b ? `<i>${b}</i>` : '');
   $('#reiter [data-r="staende"]').innerHTML = 'Stände' + (S.staende.length ? `<i>${S.staende.length}</i>` : '');
   const nI = ifAlle().length; $('#reiter [data-r="interfaces"]').innerHTML = 'Interfaces' + (nI ? `<i>${nI}</i>` : '');
+  const nG = GD.d ? Object.keys(GD.d.issues).length : 0; $('#reiter [data-r="gedaechtnis"]').innerHTML = 'Gedächtnis' + (nG ? `<i>${nG}</i>` : '');
 }
 function reiter(r){
   UI.reiter = r; UI.max = 300;
@@ -2407,7 +2505,12 @@ function binden(){
     /* Wird im Kontor ein anderes Issue gewählt, zieht das Anforderungsbuch nach */
     if (e.key === 'wb-aktiver-auftrag') { try { const ak = JSON.parse(e.newValue || 'null'); if (ak && ak.id) { UI.auftrag = ak.id; localStorage.setItem('ab-auftrag', ak.id); } } catch (x) {} }
     if (UI.reiter === 'auftraege' && (!e.key || e.key === LS_KP || e.key === 'wb-schaltplan-data' || e.key === 'wb-aktiver-auftrag')) zAuftraege();
-    if (UI.reiter === 'interfaces' && (!e.key || e.key === 'wb-schaltplan-data' || e.key === LS_KP || e.key === 'wb-aktiver-auftrag')) zInterfaces(); });
+    if (UI.reiter === 'interfaces' && (!e.key || e.key === 'wb-schaltplan-data' || e.key === LS_KP || e.key === 'wb-aktiver-auftrag')) zInterfaces();
+    /* Gedächtnis: neue Planungsdatei archivieren, Änderungen aus anderen Fenstern nachladen */
+    if (e.key === LS_KP) gdNachziehen();
+    else if (!e.key || e.key === 'wb-gedaechtnis-stand') gdLaden();
+    else if (e.key === 'wb-schaltplan-data' && UI.reiter === 'gedaechtnis') zGedaechtnis(); });
+  gdBinden();
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#schub').classList.contains('auf')) schubZu(); });
   /* Ziehen und Ablegen – auf die ganze Seite */
   const drop = $('#drop');
@@ -2753,6 +2856,161 @@ function auLesekopie(){
   return out;
 }
 
+/* ───────── Gedächtnis (seit 15.12.2026) ─────────
+   Issue-Archiv aus WBGedaechtnis (IndexedDB „wb-gedaechtnis“, gemeinsam mit dem
+   KapazitätenPlaner). Jedes Issue, das je in der Planungsdatei stand, bleibt mit
+   seinem Freitext erhalten. Tags kommen von selbst aus Namen in Titel und Freitext
+   (Cluster, Komponenten, Funktionen, Signale aus dem Schaltplan, Interfaces von
+   hier, BC/FC aus der Planung); eigene Tags kommen dazu, automatische lassen sich
+   je Issue ausblenden (tagsWeg). */
+const GD = { d:null, such:'', filter:'alle', tag:'', max:150, namen:null, mehr:[], schl:'', fokus:'' };
+const GD_ART = { cl:'Cluster (Schaltplan)', fc:'Komponente / FC', fn:'Funktion (Schaltplan)', sig:'Signal (Schaltplan)',
+  if:'Interface', bc:'BC-Release (Planung)', hand:'eigener Tag' };
+const gdSchaufenster = () => !!(window.WBTor && WBTor.beispiel && WBTor.beispiel());
+async function gdLaden(){
+  if (!window.WBGedaechtnis || gdSchaufenster()) return;
+  try { GD.d = await WBGedaechtnis.lesen(); } catch (e) { console.warn(e); return; }
+  reiterZahlen(); if (UI.reiter === 'gedaechtnis') zGedaechtnis();
+}
+/* Lesekopie des Planers mit ins Archiv nehmen – falls der Planer das selbst noch nicht getan hat */
+async function gdNachziehen(){
+  const kp = kpLesen();
+  if (window.WBGedaechtnis && !sperre && !gdSchaufenster() && kp && kp.auftraege.length) {
+    try { await WBGedaechtnis.merken(kp.auftraege, { export:false }); } catch (e) { console.warn(e); }
+  }
+  gdLaden();
+}
+/* Namen, die als Tag taugen: klein geschrieben → { n, k } */
+function gdNamen(){
+  const sp = spLesen(), ifs = ifAlle(), schl = ((sp && sp.updated) || '') + '|' + ifs.map(f => f.name).join('|');
+  if (GD.namen && GD.schl === schl) return GD.namen;
+  const m = new Map();
+  const add = (n, k) => { n = String(n || '').replace(/\(\)$/, '').trim(); if (n.length < 3) return; const l = n.toLowerCase(); if (!m.has(l)) m.set(l, { n, k }); };
+  const comps = (sp && sp.comps) || [];
+  comps.forEach(c => add(c.cl, 'cl'));
+  comps.forEach(c => add(c.n, 'fc'));
+  comps.forEach(c => (c.procs || []).forEach(p => add(p.p, 'fn')));
+  comps.forEach(c => (c.procs || []).forEach(p => (p.W || []).concat(p.R || []).forEach(x => { if (!/\(\)$/.test(x)) add(x, 'sig'); })));
+  ifs.forEach(f => add(f.name, 'if'));
+  GD.namen = m; GD.mehr = [...m.keys()].filter(l => /\s/.test(l)); GD.schl = schl;
+  return m;
+}
+function gdAutoTags(e){
+  const m = gdNamen(), txt = (e.titel || '') + '\n' + (e.text || ''), out = new Map();
+  (txt.match(/[\p{L}\p{N}_]+/gu) || []).forEach(w => { const x = m.get(w.toLowerCase()); if (x && !out.has(x.n)) out.set(x.n, x.k); });
+  if (GD.mehr.length) { const low = txt.toLowerCase(); GD.mehr.forEach(l => { const x = m.get(l); if (low.includes(l) && !out.has(x.n)) out.set(x.n, x.k); }); }
+  if (e.bc) out.set(e.bc, 'bc');
+  (e.fcs || []).forEach(f => { if (f && !out.has(f)) out.set(f, 'fc'); });
+  return out;
+}
+function gdTags(e){
+  const weg = new Set(e.tagsWeg || []), out = [];
+  gdAutoTags(e).forEach((k, n) => { if (!weg.has(n)) out.push({ n, k }); });
+  (e.tags || []).forEach(n => { if (!out.some(x => x.n.toLowerCase() === n.toLowerCase())) out.push({ n, k:'hand' }); });
+  return out;
+}
+const gdDatum = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('de-DE'); };
+
+function zGedaechtnis(){
+  const el = $('#gdListe'), wolke = $('#gdWolke');
+  $$('[data-gdf]').forEach(b => b.classList.toggle('an', b.dataset.gdf === GD.filter));
+  if (gdSchaufenster()) { wolke.innerHTML = ''; el.innerHTML = '<div class="leer"><h2>Nur mit eigener Lizenz</h2>Das Gedächtnis zeigt echte Issues aus der Planungsdatei – erst nach dem Freischalten.</div>'; return; }
+  if (!window.WBGedaechtnis || !window.indexedDB) { wolke.innerHTML = ''; el.innerHTML = '<div class="leer"><h2>Kein Speicher</h2>Dieser Browser bietet keine IndexedDB.</div>'; return; }
+  if (!GD.d) { wolke.innerHTML = ''; el.innerHTML = '<div class="leer">Gedächtnis wird geladen …</div>'; return; }
+  const kp = kpLesen(), imKp = new Set(kp ? kp.auftraege.map(a => a.id) : []), exp = new Set((GD.d.export && GD.d.export.ids) || []);
+  const alle = Object.values(GD.d.issues).filter(e => e && e.id).map(e => ({ e, tags:gdTags(e), kp:imKp.has(e.id), drin:imKp.has(e.id) || exp.has(e.id) }));
+  if (!alle.length) {
+    wolke.innerHTML = '';
+    el.innerHTML = `<div class="leer"><h2>Noch nichts im Gedächtnis</h2>Das Gedächtnis füllt sich von selbst, sobald der <b>KapazitätenPlaner</b> eine Planungsdatei liest.<br>Ab dann bleibt jedes Issue mit seinem Freitext hier, auch wenn es später aus dem Export fällt.</div>`;
+    return;
+  }
+  /* Tag-Wolke: die häufigsten 40 */
+  const z = new Map();
+  alle.forEach(x => x.tags.forEach(t => { const v = z.get(t.n) || { n:t.n, k:t.k, c:0 }; v.c++; z.set(t.n, v); }));
+  const top = [...z.values()].sort((a, b) => b.c - a.c || a.n.localeCompare(b.n)).slice(0, 40);
+  wolke.innerHTML = (GD.tag ? `<button type="button" class="chip an" data-gdtag="${esc(GD.tag)}">Tag ${esc(GD.tag)} ×</button>` : '') +
+    top.filter(t => t.n !== GD.tag).map(t => `<span class="tag gd k-${t.k}" data-gdtag="${esc(t.n)}" role="button" tabindex="0" title="${esc(GD_ART[t.k] || '')}">${esc(t.n)}<b>${t.c}</b></span>`).join('') +
+    (spLesen() ? '' : '<span class="hinweis">Ohne Schaltplan-Stand gibt es nur Tags aus BC/FC der Planung, Interfaces und eigene.</span>');
+  const q = GD.such.toLowerCase();
+  let l = alle.filter(x => (GD.filter === 'alle' || (GD.filter === 'export' ? x.drin : GD.filter === 'weg' ? !x.drin : !x.tags.length))
+    && (!GD.tag || x.tags.some(t => t.n === GD.tag))
+    && (!q || (x.e.id + ' ' + (x.e.titel || '') + ' ' + (x.e.text || '') + ' ' + x.tags.map(t => t.n).join(' ')).toLowerCase().includes(q)));
+  l.sort((a, b) => (b.drin - a.drin) || String(b.e.erst || '').localeCompare(String(a.e.erst || '')) || a.e.id.localeCompare(b.e.id));
+  const n = l.length; l = l.slice(0, GD.max);
+  el.innerHTML = (n ? `<p class="hinweis">${n === alle.length ? n + ' Issues' : n + ' von ' + alle.length + ' Issues'}${GD.d.export ? ' · Planungsdatei zuletzt ' + esc(fmtDatum(GD.d.export.am)) : ''}</p>` : '<div class="leer">Kein Issue passt zu Suche und Filter.</div>') +
+    l.map(gdZeile).join('') +
+    (n > GD.max ? `<button class="btn" type="button" id="gdMehr">Weitere ${Math.min(150, n - GD.max)} zeigen</button>` : '');
+  if (GD.fokus) { const i = $(`[data-gdid="${CSS.escape(GD.fokus)}"] [data-gdneu]`, el); if (i) i.focus(); GD.fokus = ''; }
+}
+function gdZeile(x){
+  const e = x.e, au = S.auftraege && S.auftraege[e.id], nAnf = au ? (au.reqs || []).length : 0;
+  return `<div class="gd-is${x.drin ? '' : ' weg'}" data-gdid="${esc(e.id)}">
+    <div class="id">${esc(e.id)}<small>${esc(e.lcs || '')}</small></div>
+    <div><div class="ti">${esc(e.titel || '')}</div>${e.text ? `<div class="tx kurz" data-gdauf title="Klick zeigt den ganzen Text">${esc(e.text)}</div>` : '<div class="tx hinweis">ohne Freitext</div>'}</div>
+    <div class="kn">${x.drin ? '' : '<span class="tag geloescht">nicht mehr im Export</span>'}${nAnf ? `<span class="tag">${nAnf} ${nAnf === 1 ? 'Anforderung' : 'Anforderungen'}</span>` : ''}${x.kp ? '<button class="btn klein" type="button" data-gdauftrag>im Auftrag öffnen</button>' : ''}<span class="hinweis">seit ${esc(gdDatum(e.erst))}${e.frueher && e.frueher.length ? ' · Text ' + e.frueher.length + '× geändert' : ''}</span></div>
+    <div class="mt">${x.tags.map(t => `<span class="tag gd k-${t.k}" title="${esc(GD_ART[t.k] || '')}"><span data-gdtag="${esc(t.n)}">${esc(t.n)}</span>${sperre ? '' : `<b data-gdweg="${esc(t.n)}" role="button" aria-label="Tag ${esc(t.n)} entfernen">×</b>`}</span>`).join('')}${sperre ? '' : `<input class="gd-neu" data-gdneu placeholder="+ Tag" aria-label="Eigener Tag für ${esc(e.id)}">`}</div>
+  </div>`;
+}
+async function gdIssueAendern(id, fn){
+  if (sperre || !window.WBGedaechtnis) return;
+  try { await WBGedaechtnis.aendern(g => { const e = g.issues[id]; if (!e) return false; e.tags = e.tags || []; e.tagsWeg = e.tagsWeg || []; fn(e); }); }
+  catch (err) { toast('Speichern fehlgeschlagen: ' + err.message); }
+  await gdLaden();
+}
+const gdTagNeu = (id, n) => { GD.fokus = id; return gdIssueAendern(id, e => {
+  const l = n.toLowerCase(); e.tagsWeg = e.tagsWeg.filter(x => x.toLowerCase() !== l);
+  if (!e.tags.some(x => x.toLowerCase() === l) && !gdAutoTags(e).has(n)) e.tags.push(n); }); };
+const gdTagWeg = (id, n) => gdIssueAendern(id, e => {
+  const i = e.tags.indexOf(n); if (i >= 0) e.tags.splice(i, 1); else if (!e.tagsWeg.includes(n)) e.tagsWeg.push(n); });
+/* Sicherung eines Kollegen dazunehmen: nichts geht verloren, Tags werden vereinigt */
+async function gdZusammenfuehren(d){
+  if (!d || d.app !== 'wb-gedaechtnis' || !d.issues || typeof d.issues !== 'object') throw new Error('Keine Sicherung des Gedächtnisses');
+  return WBGedaechtnis.aendern(g => {
+    let neu = 0;
+    Object.values(d.issues).forEach(x => {
+      if (!x || !x.id) return;
+      const e = g.issues[x.id];
+      if (!e) { g.issues[x.id] = Object.assign({ tags:[], tagsWeg:[] }, x); neu++; return; }
+      const uni = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+      e.tags = uni(e.tags, x.tags); e.tagsWeg = uni(e.tagsWeg, x.tagsWeg).filter(t => !e.tags.includes(t)); e.fcs = uni(e.fcs, x.fcs);
+      if (x.erst && (!e.erst || x.erst < e.erst)) e.erst = x.erst;
+      if (x.text && x.text !== e.text) {
+        const frueher = (e.frueher || []).concat(x.frueher || []);
+        if ((x.zuletzt || '') > (e.zuletzt || '')) { if (e.text) frueher.unshift({ bis:x.zuletzt, text:e.text }); e.text = x.text; e.titel = x.titel || e.titel; e.lcs = x.lcs || e.lcs; e.zuletzt = x.zuletzt; }
+        else frueher.push({ bis:e.zuletzt, text:x.text });
+        const ges = new Set(); e.frueher = frueher.filter(f => f && f.text && f.text !== e.text && !ges.has(f.text) && ges.add(f.text)).slice(0, 5);
+      }
+    });
+    return neu;
+  });
+}
+function gdBinden(){
+  $('#gdSuch').oninput = e => { GD.such = e.target.value.trim(); GD.max = 150; zGedaechtnis(); };
+  $$('[data-gdf]').forEach(b => b.onclick = () => { GD.filter = b.dataset.gdf; GD.max = 150; zGedaechtnis(); });
+  $('#gdWolke').onclick = e => { const t = e.target.closest('[data-gdtag]'); if (!t) return; GD.tag = GD.tag === t.dataset.gdtag ? '' : t.dataset.gdtag; GD.max = 150; zGedaechtnis(); };
+  $('#gdWolke').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.gdtag != null) { e.preventDefault(); e.target.click(); } };
+  $('#gdListe').onclick = e => {
+    if (e.target.id === 'gdMehr') { GD.max += 150; zGedaechtnis(); return; }
+    const z = e.target.closest('[data-gdid]'); if (!z) return; const id = z.dataset.gdid;
+    const weg = e.target.closest('[data-gdweg]'); if (weg) { gdTagWeg(id, weg.dataset.gdweg); return; }
+    const tg = e.target.closest('[data-gdtag]'); if (tg) { GD.tag = tg.dataset.gdtag; GD.max = 150; zGedaechtnis(); window.scrollTo({ top:0 }); return; }
+    const tx = e.target.closest('[data-gdauf]'); if (tx) { tx.classList.toggle('kurz'); return; }
+    if (e.target.closest('[data-gdauftrag]')) { UI.auftrag = id; try { localStorage.setItem('ab-auftrag', id); } catch (x) {} reiter('auftraege'); }
+  };
+  $('#gdListe').onkeydown = e => {
+    const i = e.target.closest && e.target.closest('[data-gdneu]'); if (!i || e.key !== 'Enter') return;
+    const v = norm(i.value).replace(/,+$/, ''); if (v) gdTagNeu(i.closest('[data-gdid]').dataset.gdid, v);
+  };
+  $('#gdSichern').onclick = () => { if (!GD.d || !Object.keys(GD.d.issues).length) { toast('Das Gedächtnis ist noch leer'); return; }
+    herunterladen('gedaechtnis_' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(GD.d), 'application/json'); };
+  $('#gdLaden').onclick = () => { if (sperre || gdSchaufenster()) return; $('#gdDatei').value = ''; $('#gdDatei').click(); };
+  $('#gdDatei').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const n = await gdZusammenfuehren(JSON.parse(await f.text())); await gdLaden(); toast(n ? n + ' Issues dazugekommen' : 'Zusammengeführt – keine neuen Issues'); }
+    catch (err) { toast('Zusammenführen fehlgeschlagen: ' + err.message); }
+  };
+}
+
 /* ───────── SystemInterfaces ─────────
    Gruppen von Eingängen bzw. Ausgängen gleicher Physik und gleicher systemischer Anforderungen,
    an der Systemgrenze (Steuergerät) oder an einer Clustergrenze. Signale aus der Wirkkette des Schaltplans. */
@@ -2921,11 +3179,12 @@ async function boot(){
   }
   if (!Array.isArray(S.interfaces)) S.interfaces = [];
   if (!hashFolgen()) zeichnen();
+  gdNachziehen();
 }
 /* Sprungziele aus dem Kontor: #auftraege/system, #auftraege/software, #interfaces, #interfaces/cluster … */
 function hashFolgen(){
   const [r, teil] = decodeURIComponent(location.hash.slice(1)).split('/');
-  if (!['bestand', 'auftraege', 'interfaces', 'vergleich', 'pruefung', 'staende'].includes(r)) return false;
+  if (!['bestand', 'auftraege', 'interfaces', 'gedaechtnis', 'vergleich', 'pruefung', 'staende'].includes(r)) return false;
   if (r === 'auftraege') UI.abschnitt = ['system', 'software'].includes(teil) ? teil : 'alle';
   if (r === 'interfaces') UI.ifFilter = ['system', 'cluster'].includes(teil) ? teil : 'alle';
   reiter(r); return true;
