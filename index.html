@@ -357,6 +357,40 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
 }
 .au-rq .au-quelle{grid-column:3;font-size:12px;color:var(--text-3);line-height:1.5;white-space:pre-line;overflow-wrap:anywhere;max-height:4.5em;overflow:hidden}
 .au-rq .au-quelle b{font-weight:600;color:var(--text-2)}
+/* Seit 19.12.2026: Kette finden – Aufruf zum Formulieren, Vorschläge betroffener L2 mit L3/L4 (kompakt, aufklappbar) */
+.au-aufruf{grid-column:2 / -1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:10px;font-size:13px;
+  background:color-mix(in srgb,var(--amber) 12%,transparent);border:1px solid color-mix(in srgb,var(--amber) 40%,transparent)}
+.au-aufruf b{color:var(--amber-text,var(--amber))}
+.au-aufruf span{flex:1 1 260px}
+.au-vs{margin:0 0 8px 22px;padding:8px 10px 6px 12px;border-left:2px solid color-mix(in srgb,var(--teal) 50%,transparent);border-radius:0 12px 12px 0;background:color-mix(in srgb,var(--teal) 5%,transparent)}
+.au-vs-kopf{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:12.5px;color:var(--text-3);margin-bottom:6px}
+.au-vs-kopf b{color:var(--text-2);font-size:13px}
+.au-vs-z{display:grid;grid-template-columns:34px 150px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.au-vs-z:first-of-type{border-top:0}
+.au-vs-p{font:600 13px/1 var(--mono);color:var(--amber-text,var(--amber));text-align:right}
+.au-vs-z .id{font:600 12px/1.4 var(--mono);color:var(--teal-text,var(--teal));overflow-wrap:anywhere}
+.au-vs-tx{font-size:13px;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical}
+.au-vs-z.offen .au-vs-tx{-webkit-line-clamp:unset;display:block}
+.au-vs-tx mark{background:color-mix(in srgb,var(--amber) 22%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.au-vs-k{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.au-vs-auf{border:0;background:none;padding:0;font:inherit;font-size:12px;color:var(--text-3);cursor:pointer;text-align:left;grid-column:3}
+.au-vs-auf:hover{color:var(--text)}
+.au-vs-baum{grid-column:2 / -1;padding:2px 0 4px}
+.au-vs-kn{display:flex;gap:8px;align-items:baseline;font-size:12.5px;padding:2px 0}
+.au-vs-kn label{display:flex;gap:8px;align-items:baseline;cursor:pointer;min-width:0}
+.au-vs-kn .eb{font:700 11px var(--mono);flex:none}
+.au-vs-kn .id{flex:none}
+.au-vs-kn .kt{color:var(--text-2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.au-vs-kn input{accent-color:var(--teal);flex:none}
+.au-vs-fuss{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-top:6px}
+.au-vs .leer2{font-size:12.5px;color:var(--text-3);padding:2px 0 6px}
+@media (max-width:720px){
+  .au-vs{margin-left:0}
+  .au-vs-z{grid-template-columns:34px minmax(0,1fr)}
+  .au-vs-tx,.au-vs-k,.au-vs-auf,.au-vs-baum{grid-column:1 / -1}
+  .au-vs-k{justify-content:flex-start}
+  .au-aufruf{grid-column:1 / -1}
+}
 .au-offen{color:var(--text-3)}
 .au-zitat{margin:6px 0 12px;padding:8px 12px;border-left:3px solid var(--line-hi);color:var(--text-2);font-size:13px;white-space:pre-line;max-height:200px;overflow:auto}
 @media (max-width:760px){.au-rq .au-quelle{grid-column:1 / -1}}
@@ -1893,7 +1927,8 @@ const META = /^(last modified( on| by)?|modified (on|by)|created( on| by| thru)?
 let S = leer();           // Bestand
 let beispiel = false;     // Schaufenster oder „Beispiel ansehen“
 let sperre = false;       // Tor zu: nichts speichern
-const UI = { reiter:'bestand', filter:new Set(), such:'', vgFilter:'alle', regel:null, max:300, aktuellOffen:null, auftrag:'', abschnitt:'alle', ifFilter:'alle' };
+const UI = { reiter:'bestand', filter:new Set(), such:'', vgFilter:'alle', regel:null, max:300, aktuellOffen:null, auftrag:'', abschnitt:'alle', ifFilter:'alle',
+  vsTrotz:{}, vsOffen:{}, vsMehr:{}, vsAb:{}, vsWeg:{} };
 /* Vorwahl: der aktive Auftrag (im Kontor bzw. Planer gewählt), sonst die letzte eigene Wahl */
 try { const ak = JSON.parse(localStorage.getItem('wb-aktiver-auftrag') || 'null'); UI.auftrag = (ak && ak.id) || localStorage.getItem('ab-auftrag') || ''; } catch (e) {}
 
@@ -2754,7 +2789,7 @@ function zAuftraege(){
   const el = $('#auListe'), kp = kpLesen(), wahl = $('#auWahl');
   if (!kp || !kp.auftraege.length){
     wahl.innerHTML = '<option>Keine Aufträge</option>'; wahl.disabled = true; $('#auKopf').innerHTML = '';
-    el.innerHTML = `<div class="leer"><h2>Noch keine Aufträge</h2>Aufträge kommen aus dem <b>KapazitätenPlaner</b>: Austausch-Excel einlesen, dann stehen die Issues hier zur Auswahl.<br>Die Beschreibung des Issues ist die L1.</div>`;
+    el.innerHTML = `<div class="leer"><h2>Noch keine Aufträge</h2>Aufträge kommen aus der <b>Planungsdatei</b>: im Arbeitsplatz oben laden (oder im KapazitätenPlaner), dann stehen die Issues hier zur Auswahl.<br>Die Beschreibung des Issues ist die L1.</div>`;
     return;
   }
   wahl.disabled = false;
@@ -2805,7 +2840,10 @@ function zAuftraege(){
         <span class="tx">${x.t ? esc(x.t) : '<i class="au-offen">noch nicht als Anforderung formuliert</i>'}</span>
         <span class="mt">${auL1Befund(x) ? `<span class="tag befund">${esc(auL1Befund(x))}</span>` : '<span class="tag neu">formuliert</span>'}${(auL1Befund(x) || !kinder(x.id).length) && window.WBBefund ? WBBefund.knopf({ text:x.id + ': ' + [auL1Befund(x), kinder(x.id).length ? '' : 'ohne L2'].filter(Boolean).join(', '), ref:x.id, k:'SWE.1', iid, link:'#auftraege/system' }) : ''}</span>
         <span class="au-quelle" title="Freitext aus dem Issue"><b>Kunde:</b> ${esc(x.quelle || '')}</span>
-        <span class="au-knoepfe"><button type="button" class="btn klein" data-au-l1f="${esc(x.id)}" data-schreib>Formulieren</button><button type="button" class="btn klein" data-au-neu="2" data-au-el="${esc(x.id)}" data-schreib>+ L2</button></span></div>
+        <span class="au-knoepfe"><button type="button" class="btn klein" data-au-l1f="${esc(x.id)}" data-schreib>Formulieren</button><button type="button" class="btn klein" data-au-neu="2" data-au-el="${esc(x.id)}" data-schreib>+ L2</button></span>
+        ${auL1Befund(x) ? `<div class="au-aufruf"><b>Noch nicht prüfbar.</b><span>Formuliere die Kundenanforderung als „Das System muss …“ – möglichst mit messbarem Ziel. Danach schlägt das Anforderungsbuch betroffene L2 vor.</span>
+          <button type="button" class="btn klein haupt" data-au-l1f="${esc(x.id)}" data-schreib>Jetzt formulieren</button>${UI.vsTrotz[x.id] ? '' : `<button type="button" class="btn klein" data-vs-trotz="${esc(x.id)}">trotzdem L2 suchen</button>`}</div>` : ''}</div>
+      ${auVorschlaege(iid, kpA, a, x)}
       <div class="au-kinder">${baum(x.id)}</div></div>`).join('') +
       (verwaist.length ? `<div class="au-l1"><p class="hinweis">Ohne gültige Eltern (L1 neu aufgeteilt?):</p>${verwaist.map(zeile).join('')}</div>` : '')
     : `<div class="leer"><h2>Keine L1</h2>Das Issue bringt keine Beschreibung mit. Erwartet wird die Spalte „Description Issue“ oder „Beschreibung Issue“ in der Austausch-Excel.<br>
@@ -2820,6 +2858,7 @@ function zAuftraege(){
   $$('[data-au-edit]', el).forEach(b => b.onclick = () => auDialog(iid, kpA, a.reqs.find(r => r.id === b.dataset.auEdit)));
   const l1b = $('[data-au-l1]', el); if (l1b) l1b.onclick = () => auL1Bearbeiten(iid, kpA);
   $$('[data-au-l1f]', el).forEach(b => b.onclick = () => auL1Formulieren(iid, kpA, b.dataset.auL1f));
+  auVorschlaegeVerdrahten(el, iid, kpA);
   $('#auAufteilen').disabled = !(kpA.l1 && kpA.l1.length) && !(a.l1 && a.l1.length);
   const istAktiv = !!(akt && akt.id === iid), ab = $('#auAktiv');
   ab.textContent = istAktiv ? '● aktiver Auftrag' : 'als aktiv setzen'; ab.classList.toggle('an', istAktiv);
@@ -2828,6 +2867,130 @@ function zAuftraege(){
   const o = window.WBAblage && WBAblage.ordnerVon(iid);
   $('#auCsvBtn').textContent = o ? 'CSV in den Auftragsordner' : 'Anforderungen des Auftrags (CSV)';
   if (sperre) $$('[data-schreib]', $('#v-auftraege')).forEach(b => b.disabled = true);
+}
+
+/* ───────── Kette finden (seit 19.12.2026, Maik) ─────────
+   Erst die L1 klar formulieren, dann schlägt das Anforderungsbuch betroffene L2
+   aus dem jüngsten Stand vor (gemeinsame Fachwörter und Signalnamen, ohne KI).
+   Jede L2 zeigt aufgeklappt ihre in DOORS verlinkten L3 und L4; „Betroffen + Kette“
+   übernimmt alles, was angehakt ist. Kompakt: eine Zeile je Vorschlag, Text erst beim Aufklappen. */
+const VS_STOPP = new Set(('der die das den dem des ein eine einer eines einem einen und oder aber nicht kein keine mit von vom zu zum zur im in am an auf aus für bei als wenn dann wird werden wurde ist sind sein soll sollen muss müssen darf dürfen kann können hat haben '
+  + 'nach vor bis über unter durch dass sich auch noch nur mehr wie was wer sowie bzw ggf dabei dadurch damit system kunde wünscht the and of to be is shall must should will for with on at by an or not').split(' '));
+function vsWoerter(t){
+  const m = new Map();
+  String(t || '').split(/[^\p{L}\p{N}_]+/u).forEach(w => {
+    if (w.length < 3) return;
+    const sig = /_/.test(w) || /[a-z][A-Z]/.test(w);
+    const k = sig ? w.toLowerCase() : w.toLowerCase().slice(0, 6);
+    if (VS_STOPP.has(w.toLowerCase()) || /^\d+$/.test(w)) return;
+    if (!m.has(k)) m.set(k, { w, sig });
+  });
+  return m;
+}
+const vsCache = new WeakMap();
+function vsIndex(st){
+  let c = vsCache.get(st); if (c) return c;
+  let reqs = st.reqs.filter(r => r.typ === 'req' && r.id && norm(r.text));
+  /* Ganzes Modul (L2–L4 gemischt): nur die obersten Anforderungen der Verweisketten vorschlagen.
+     Richtung der Verweise schätzen: wenige Quellen, viele Ziele = Eltern verweisen auf Kinder. */
+  if (!st.lv) {
+    const ids = new Set(reqs.map(r => r.id)), quellen = new Set(), ziele = new Set();
+    reqs.forEach(r => (r.links || []).forEach(l => { if (ids.has(l.zu) && l.zu !== r.id) { quellen.add(r.id); ziele.add(l.zu); } }));
+    if (quellen.size) reqs = reqs.filter(r => quellen.size <= ziele.size ? !ziele.has(r.id) : !quellen.has(r.id));
+  }
+  const docs = reqs.map(r => ({ r, w:vsWoerter(r.text + ' ' + (r.titel || '')) }));
+  const df = new Map(); docs.forEach(d => d.w.forEach((_, k) => df.set(k, (df.get(k) || 0) + 1)));
+  c = { docs, df, n:docs.length }; vsCache.set(st, c); return c;
+}
+/* Verlinkte Kinder (Ebene pe+1) einer Anforderung pid, rekursiv bis L4 – wie beim Übernehmen im Dialog */
+function vsKette(pid, pe, seen){
+  if (pe >= 4) return [];
+  const sK = standFuer(pe + 1); if (!sK) return [];
+  const sP = standFuer(pe), px = sP && sP.reqs.find(y => y.typ === 'req' && y.id === pid);
+  const aus = new Set(px ? (px.links || []).map(l => l.zu) : []);
+  return sK.reqs.filter(y => y.typ === 'req' && y.id && !seen.has(y.id) && (aus.has(y.id) || (y.links || []).some(l => l.zu === pid)))
+    .map(y => { seen.add(y.id); return y; })
+    .map(y => ({ id:y.id, e:pe + 1, t:norm(y.text), k:vsKette(y.id, pe + 1, seen) }));
+}
+function vsZaehlen(k){ return k.reduce((s, x) => { s[x.e] = (s[x.e] || 0) + 1; const u = vsZaehlen(x.k); Object.keys(u).forEach(e => s[e] = (s[e] || 0) + u[e]); return s; }, {}); }
+function vsFinden(a, x){
+  const st = standFuer(2); if (!st) return null;
+  const ix = vsIndex(st), q = vsWoerter((x.t || '') + ' ' + (x.quelle || ''));
+  if (!q.size) return { st, liste:[] };
+  const da = new Set(a.reqs.map(r => r.id)), weg = new Set((a.passtNicht && a.passtNicht[x.id]) || []);
+  const idf = k => Math.log(1 + ix.n / (ix.df.get(k) || 1));
+  let max = 0; q.forEach((v, k) => { max += idf(k) * (v.sig ? 3 : 1); });
+  const liste = [];
+  ix.docs.forEach(d => {
+    if (da.has(d.r.id)) return;
+    let s = 0; const gem = [];
+    q.forEach((v, k) => { if (d.w.has(k)) { s += idf(k) * (v.sig ? 3 : 1); gem.push(d.w.get(k).w); } });
+    if (gem.length < 2 && !gem.some(g => /_/.test(g))) return;
+    liste.push({ r:d.r, p:Math.min(99, Math.round(100 * s / (max || 1))), gem, weg:weg.has(d.r.id) });
+  });
+  liste.sort((u, v) => (u.weg - v.weg) || (v.p - u.p) || u.r.id.localeCompare(v.r.id));
+  return { st, liste };
+}
+function vsMarkieren(t, gem){
+  let h = esc(t);
+  gem.forEach(g => { const k = g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); h = h.replace(new RegExp('(^|[^\\p{L}\\p{N}_])(' + k + '[\\p{L}\\p{N}_]*)', 'iu'), '$1<mark>$2</mark>'); });
+  return h;
+}
+function auVorschlaege(iid, kpA, a, x){
+  if (auL1Befund(x) && !UI.vsTrotz[x.id]) return '';
+  const f = vsFinden(a, x);
+  if (!f) return `<div class="au-vs"><div class="leer2">Für Vorschläge betroffener L2 fehlt ein Stand: unter „Stände“ den DOORS-Export (L2 oder ganzes Modul) einlesen.</div></div>`;
+  const mehr = UI.vsMehr[x.id] ? 15 : 5, sicht = f.liste.filter(v => !v.weg || UI.vsWeg[x.id]).slice(0, mehr);
+  const nWeg = f.liste.filter(v => v.weg).length;
+  const knoten = (l2, n) => { const key = l2 + '|' + n.id;
+    return `<div class="au-vs-kn" style="padding-left:${(n.e - 3) * 18}px"><label><input type="checkbox" data-vs-ab="${esc(key)}"${UI.vsAb[key] ? '' : ' checked'}>
+      <span class="eb" style="color:${n.e === 3 ? 'var(--info,#7FA9F5)' : 'var(--text-2)'}">L${n.e}</span><span class="id">${esc(n.id)}</span><span class="kt" title="${esc(n.t)}">${esc(n.t)}</span></label></div>`
+      + (UI.vsAb[key] ? '' : n.k.map(y => knoten(l2, y)).join('')); };
+  const zeilen = sicht.map(v => {
+    const k = vsKette(v.r.id, 2, new Set([v.r.id])), z = vsZaehlen(k), key = x.id + '|' + v.r.id, offen = !!UI.vsOffen[key];
+    const zahl = (z[3] || z[4]) ? [z[3] ? z[3] + ' L3' : '', z[4] ? z[4] + ' L4' : ''].filter(Boolean).join(' · ') : 'keine L3/L4 verlinkt';
+    return `<div class="au-vs-z${offen ? ' offen' : ''}"${v.weg ? ' style="opacity:.5"' : ''}>
+      <span class="au-vs-p" title="Übereinstimmung mit der L1">${v.p}</span><span class="id">${esc(v.r.id)}</span>
+      <span class="au-vs-tx" title="${esc(norm(v.r.text))}">${vsMarkieren(norm(v.r.text), v.gem)}</span>
+      <span class="au-vs-k"><button type="button" class="btn klein haupt" data-vs-nimm="${esc(v.r.id)}" data-vs-l1="${esc(x.id)}" data-schreib>${(z[3] || z[4]) ? 'Betroffen + Kette' : 'Betroffen'}</button>
+        <button type="button" class="btn klein" data-vs-weg="${esc(v.r.id)}" data-vs-l1="${esc(x.id)}" data-schreib>${v.weg ? 'Doch passend' : 'Passt nicht'}</button></span>
+      <button type="button" class="au-vs-auf" data-vs-auf="${esc(key)}">${offen ? '▾' : '▸'} gemeinsam: ${esc(v.gem.slice(0, 5).join(', '))} · ${zahl}</button>
+      ${offen && k.length ? `<div class="au-vs-baum">${k.map(n => knoten(v.r.id, n)).join('')}</div>` : ''}</div>`;
+  }).join('');
+  return `<div class="au-vs"><div class="au-vs-kopf"><b>Passt vielleicht · betroffene L2</b><span>aus „${esc(lvName(f.st) + f.st.name)}“, nach Übereinstimmung mit der L1</span></div>
+    ${zeilen || '<div class="leer2">Keine bestehende L2 teilt genug Fachwörter mit der L1. Lege eine neue L2 an oder ergänze die Formulierung.</div>'}
+    <div class="au-vs-fuss">${f.liste.filter(v => !v.weg).length > 5 ? `<button type="button" class="btn klein" data-vs-mehr="${esc(x.id)}">${UI.vsMehr[x.id] ? 'weniger' : 'weitere Vorschläge'}</button>` : ''}
+      ${nWeg ? `<button type="button" class="btn klein" data-vs-zeigweg="${esc(x.id)}">${UI.vsWeg[x.id] ? 'Ausgeblendete verbergen' : nWeg + ' ausgeblendete zeigen'}</button>` : ''}
+      <button type="button" class="btn klein" data-au-neu="2" data-au-el="${esc(x.id)}" data-schreib>+ neue L2</button></div></div>`;
+}
+function vsNehmen(iid, kpA, l1id, l2id){
+  const a = auAuftrag(iid, true), st = standFuer(2), x = st && st.reqs.find(y => y.typ === 'req' && y.id === l2id);
+  if (!x || a.reqs.some(r => r.id === l2id)) return;
+  const o = { id:l2id, ebene:2, eltern:l1id, t:norm(x.text), art:'betroffen' }; if (kpA.bc) o.release = kpA.bc;
+  a.reqs.push(o);
+  let mit = 0;
+  const geh = (liste, pid) => liste.forEach(k => {
+    if (UI.vsAb[l2id + '|' + k.id] || a.reqs.some(z => z.id === k.id)) return;
+    const n = { id:k.id, ebene:k.e, eltern:pid, t:k.t, art:'betroffen' };
+    if (k.e === 3 && (kpA.fcs || []).length === 1) n.release = kpA.fcs[0];
+    a.reqs.push(n); mit++; geh(k.k, k.id);
+  });
+  geh(vsKette(l2id, 2, new Set([l2id])), l2id);
+  speichern(); zAuftraege(); toast(l2id + ' betroffen' + (mit ? ' · ' + mit + ' verlinkte L3/L4 übernommen' : ''));
+}
+function auVorschlaegeVerdrahten(el, iid, kpA){
+  $$('[data-vs-trotz]', el).forEach(b => b.onclick = () => { UI.vsTrotz[b.dataset.vsTrotz] = true; zAuftraege(); });
+  $$('[data-vs-auf]', el).forEach(b => b.onclick = () => { UI.vsOffen[b.dataset.vsAuf] = !UI.vsOffen[b.dataset.vsAuf]; zAuftraege(); });
+  $$('[data-vs-mehr]', el).forEach(b => b.onclick = () => { UI.vsMehr[b.dataset.vsMehr] = !UI.vsMehr[b.dataset.vsMehr]; zAuftraege(); });
+  $$('[data-vs-zeigweg]', el).forEach(b => b.onclick = () => { UI.vsWeg[b.dataset.vsZeigweg] = !UI.vsWeg[b.dataset.vsZeigweg]; zAuftraege(); });
+  $$('[data-vs-ab]', el).forEach(c => c.onchange = () => { UI.vsAb[c.dataset.vsAb] = !c.checked; zAuftraege(); });
+  $$('[data-vs-nimm]', el).forEach(b => b.onclick = () => vsNehmen(iid, kpA, b.dataset.vsL1, b.dataset.vsNimm));
+  $$('[data-vs-weg]', el).forEach(b => b.onclick = () => {
+    const a = auAuftrag(iid, true), l1 = b.dataset.vsL1, id = b.dataset.vsWeg;
+    if (!a.passtNicht) a.passtNicht = {};
+    const l = a.passtNicht[l1] || (a.passtNicht[l1] = []), i = l.indexOf(id);
+    if (i < 0) l.push(id); else l.splice(i, 1);
+    speichern(); zAuftraege(); });
 }
 
 /* L1 aufteilen: eine Zeile je L1. Leerzeilen und Aufzählungszeichen fallen weg. */
@@ -2858,7 +3021,9 @@ function auL1Formulieren(iid, kpA, id){
   $('#l1fQuelle').textContent = x.quelle || '';
   $('#l1fText').value = x.t || '';
   $('#l1fHinweis').textContent = EBENE_HILFE[1];
-  const pruefen = () => { const b = auL1Befund({ t:$('#l1fText').value }); $('#l1fBefund').textContent = b && b !== 'noch formulieren' ? 'Hinweis: ' + b : ''; };
+  const pruefen = () => { const v = $('#l1fText').value, b = auL1Befund({ t:v });
+    $('#l1fBefund').textContent = b && b !== 'noch formulieren' ? 'Hinweis: ' + b
+      : (norm(v) && !/\d/.test(v) ? 'Tipp: Ein messbares Ziel (Zeit, Grenze, Wert) macht die L1 prüfbar.' : ''); };
   $('#l1fText').oninput = pruefen; pruefen();
   $('#l1fDlg').returnValue = '';
   $('#l1fDlg').onclose = () => {
