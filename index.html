@@ -370,6 +370,8 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
 .au-l1{margin-bottom:12px}
 .au-rq{display:grid;grid-template-columns:34px 150px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--glass);margin-bottom:6px}
 .au-rq.e1{border-color:var(--line-hi)}
+.au-rq.blink{animation:auBlink 2.4s ease-out}
+@keyframes auBlink{0%,40%{border-color:var(--amber);box-shadow:0 0 0 4px color-mix(in srgb,var(--amber) 30%,transparent)}100%{box-shadow:none}}
 .au-rq .au-eb{font:700 12px/1.45 var(--mono);color:var(--amber-text,var(--amber))}
 .au-rq.e2 .au-eb{color:var(--teal-text,var(--teal))}
 .au-rq.e3 .au-eb{color:var(--info,#7FA9F5)}
@@ -2760,6 +2762,7 @@ function binden(){
     if (UI.reiter === 'interfaces' && (!e.key || e.key === 'wb-schaltplan-data' || e.key === LS_SIF_NEU || e.key === LS_KP || e.key === 'wb-aktiver-auftrag')) zInterfaces();
     /* Gedächtnis: neue Planungsdatei archivieren, Änderungen aus anderen Fenstern nachladen */
     if (e.key === LS_ANF_NEU && e.newValue) setTimeout(auVorlage, 200);
+    if (e.key === 'wb-anf-zeige' && e.newValue) setTimeout(auZeigen, 200);
     if (e.key === LS_KP) gdNachziehen();
     else if (!e.key || e.key === 'wb-gedaechtnis-stand') gdLaden();
     else if (e.key === 'wb-schaltplan-data' && UI.reiter === 'gedaechtnis') zGedaechtnis(); });
@@ -2885,6 +2888,7 @@ function zAuftraege(){
     `<div class="au-info"><b>${esc(kpA.titel)}</b><span>${esc(iid)}${kpA.bc ? ' · ' + esc(kpA.bc) : ''}${kpA.fcs && kpA.fcs.length ? ' · ' + esc(kpA.fcs.join(', ')) : ''}${kpA.lcs ? ' · ' + esc(kpA.lcs) : ''}</span></div>
      <div class="kz au-kz">${[1, 2, 3, 4].map(e => `<div><b>${e === 1 ? l1.length : je(e).length}</b><span>L${e} · ${EBENE_NAME[e]}</span></div>`).join('')}
        <div class="${luecken.length ? 'warn' : (a.reqs.length ? 'gut' : '')}" title="${esc(luecken.join('\n'))}"><b>${luecken.length}</b><span>Lücken in der Verfolgung${luecken.length && window.WBBefund ? WBBefund.knopf({ text:luecken.length + ' Lücken in der Verfolgung: ' + luecken.join('; '), ref:iid, k:'SWE.1', iid, link:'#auftraege/' + (UI.abschnitt === 'software' ? 'software' : 'system') }) : ''}</span></div></div>`;
+  const spDa = !!spLesen();
   const zeile = r => {
     const tags = [];
     if (r.art === 'betroffen') tags.push(`<span class="tag geaendert" title="Bestehende Anforderung, vom Auftrag betroffen">betroffen</span>`);
@@ -2901,7 +2905,7 @@ function zAuftraege(){
       <span class="au-eb">L${r.ebene}</span><span class="id">${esc(r.id)}</span>
       <span class="tx">${esc(r.t)}</span>
       <span class="mt">${tags.join('')}${luecke}</span>
-      <span class="au-knoepfe">${nach}<button type="button" class="btn klein" data-au-edit="${esc(r.id)}" data-schreib>Bearbeiten</button></span></div>`;
+      <span class="au-knoepfe">${spDa ? `<button type="button" class="btn klein" data-au-sp="${esc(r.id)}" title="Den Block dieser Anforderung im Schaltplan zeigen">Im Schaltplan</button>` : ''}${nach}<button type="button" class="btn klein" data-au-edit="${esc(r.id)}" data-schreib>Bearbeiten</button></span></div>`;
   };
   const baum = id => kinder(id).map(r => zeile(r) + `<div class="au-kinder">${baum(r.id)}</div>`).join('');
   const verwaist = a.reqs.filter(r => r.eltern && !a.reqs.some(q => q.id === r.eltern) && !l1.some(q => q.id === r.eltern));
@@ -2926,6 +2930,7 @@ function zAuftraege(){
     : UI.abschnitt === 'software' ? `nach der Wirkkettenanalyse · <a href="#interfaces/cluster">${nIf ? nIf + ' Interfaces' : 'Interfaces festlegen'}</a>` : '';
   $$('[data-au-neu]', el).forEach(b => b.onclick = () => auDialog(iid, kpA, { ebene:+b.dataset.auNeu, eltern:b.dataset.auEl }));
   $$('[data-au-edit]', el).forEach(b => b.onclick = () => auDialog(iid, kpA, a.reqs.find(r => r.id === b.dataset.auEdit)));
+  $$('[data-au-sp]', el).forEach(b => b.onclick = () => auImSchaltplan(a, a.reqs.find(r => r.id === b.dataset.auSp)));
   const l1b = $('[data-au-l1]', el); if (l1b) l1b.onclick = () => auL1Bearbeiten(iid, kpA);
   $$('[data-au-l1f]', el).forEach(b => b.onclick = () => auL1Formulieren(iid, kpA, b.dataset.auL1f));
   auVorschlaegeVerdrahten(el, iid, kpA);
@@ -3808,6 +3813,32 @@ function kaCsvIf(){
   herunterladen('signalgruppen_' + new Date().toISOString().slice(0, 10) + '.csv', '\ufeff' + z.join('\r\n'), 'text/csv;charset=utf-8');
 }
 
+/* ───────── Verknüpfung Anforderung ⇄ Architektur (seit 20.12.2026, Maik) ─────────
+   „Im Schaltplan“ an einer L2–L4 legt in sp-rq-zeige ab, welche Anforderung gezeigt werden soll;
+   der Schaltplan öffnet den Reiter Anforderungen auf der passenden Ebene und klappt den Block auf.
+   Umgekehrt legt der Schaltplan in wb-anf-zeige eine ID ab; hier springt der Auftrag dorthin. */
+function auImSchaltplan(a, r){
+  if (!r) return;
+  const elt = r.ebene === 4 ? a.reqs.find(x => x.id === r.eltern) : null;
+  const v = { id:r.id, e:r.ebene, zeit:Date.now() }; const cl = r.cl || (elt && elt.cl); if (cl) v.cl = cl; if (r.fn) v.fn = r.fn;
+  try { localStorage.setItem('sp-rq-zeige', JSON.stringify(v)); localStorage.setItem('ap-tab', 'req'); } catch (e) {}
+  if (window.parent && window.parent !== window) { try { window.parent.postMessage({ typ:'wb-oeffnen', id:'schaltplan', tab:'req' }, location.origin); return; } catch (e) {} }
+  window.open('../Schaltplan/', '_blank');
+}
+function auZeigen(){
+  let v = null; try { v = JSON.parse(localStorage.getItem('wb-anf-zeige') || 'null'); } catch (e) {}
+  if (!v || !v.id) return; try { localStorage.removeItem('wb-anf-zeige'); } catch (e) {}
+  if (Date.now() - (+v.zeit || 0) > 10 * 60 * 1000) return;
+  let iid = v.auftrag && S.auftraege[v.auftrag] && S.auftraege[v.auftrag].reqs.some(r => r.id === v.id) ? v.auftrag : '';
+  if (!iid) iid = Object.keys(S.auftraege || {}).find(k => (S.auftraege[k].reqs || []).some(r => r.id === v.id)) || '';
+  if (!iid) { toast(v.id + ' steht in keinem Auftrag'); return; }
+  UI.auftrag = iid; try { localStorage.setItem('ab-auftrag', iid); } catch (x) {}
+  UI.abschnitt = 'alle'; reiter('auftraege');
+  setTimeout(() => { const z = $(`[data-au-id="${CSS.escape(v.id)}"]`); if (!z) return;
+    z.scrollIntoView({ behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center' });
+    z.classList.remove('blink'); void z.offsetWidth; z.classList.add('blink'); }, 120);
+}
+
 /* ───────── Vorlage aus dem Schaltplan (seit 20.12.2026) ─────────
    Im Schaltplan (Reiter Anforderungen) legt „+ L… hier anlegen“ eine Vorlage in wb-anf-neu ab:
    { ebene, auftrag, cl, fn, sig, ifs }. Hier öffnet sie den Dialog „Neue L…“ im Issue,
@@ -3852,7 +3883,7 @@ async function boot(){
   if (!Array.isArray(S.interfaces)) S.interfaces = [];
   if (!hashFolgen()) zeichnen();
   gdNachziehen();
-  setTimeout(auVorlage, 200);
+  setTimeout(auVorlage, 200); setTimeout(auZeigen, 250);
 }
 /* Sprungziele aus dem Kontor: #auftraege/system, #auftraege/software, #interfaces, #interfaces/cluster … */
 function hashFolgen(){
