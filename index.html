@@ -2704,6 +2704,7 @@ function binden(){
     if (UI.reiter === 'auftraege' && (!e.key || e.key === LS_KP || e.key === 'wb-schaltplan-data' || e.key === 'wb-aktiver-auftrag')) zAuftraege();
     if (UI.reiter === 'interfaces' && (!e.key || e.key === 'wb-schaltplan-data' || e.key === LS_SIF_NEU || e.key === LS_KP || e.key === 'wb-aktiver-auftrag')) zInterfaces();
     /* Gedächtnis: neue Planungsdatei archivieren, Änderungen aus anderen Fenstern nachladen */
+    if (e.key === LS_ANF_NEU && e.newValue) setTimeout(auVorlage, 200);
     if (e.key === LS_KP) gdNachziehen();
     else if (!e.key || e.key === 'wb-gedaechtnis-stand') gdLaden();
     else if (e.key === 'wb-schaltplan-data' && UI.reiter === 'gedaechtnis') zGedaechtnis(); });
@@ -3567,6 +3568,36 @@ function ifDialog(f, vor){
   $('#ifDlg').showModal(); setTimeout(() => $('#ifName').focus(), 30);
 }
 
+/* ───────── Vorlage aus dem Schaltplan (seit 20.12.2026) ─────────
+   Im Schaltplan (Reiter Anforderungen) legt „+ L… hier anlegen“ eine Vorlage in wb-anf-neu ab:
+   { ebene, auftrag, cl, fn, sig, ifs }. Hier öffnet sie den Dialog „Neue L…“ im Issue,
+   eingehängt unter die passendste Anforderung eine Ebene darüber. */
+const LS_ANF_NEU = 'wb-anf-neu';
+function auVorlage(){
+  let v = null; try { v = JSON.parse(localStorage.getItem(LS_ANF_NEU) || 'null'); } catch (e) {}
+  if (!v || ![2, 3, 4].includes(+v.ebene)) return;
+  try { localStorage.removeItem(LS_ANF_NEU); } catch (e) {}
+  if (Date.now() - (+v.zeit || 0) > 10 * 60 * 1000) return;
+  const e = +v.ebene, kp = kpLesen(), iid = v.auftrag || UI.auftrag;
+  const kpA = kp && kp.auftraege.find(x => x.id === iid);
+  if (!iid || !kpA) { toast('Erst ein Issue wählen – dann „+ L' + e + ' hier anlegen“ im Schaltplan erneut tippen'); return; }
+  UI.auftrag = iid; try { localStorage.setItem('ab-auftrag', iid); } catch (x) {}
+  UI.abschnitt = e === 2 ? 'system' : 'software'; reiter('auftraege');
+  if (sperre) { toast('Ohne Lizenz lässt sich nichts anlegen'); return; }
+  const a = auAuftrag(iid) || { reqs:[] }, sig = v.sig || [], ifs = v.ifs || [];
+  let eltern = '';
+  if (e === 2) { const l1 = auL1(iid, kpA); const f = l1.find(x => !auL1Befund(x)) || l1[0]; eltern = f ? f.id : ''; }
+  else {
+    const kand = a.reqs.filter(r => r.ebene === e - 1);
+    const punkte = r => (v.cl && r.cl === v.cl ? 3 : 0) + (r.sig || []).filter(x => sig.includes(x)).length + (r.ifs || []).filter(x => ifs.includes(x)).length;
+    kand.sort((x, y) => punkte(y) - punkte(x)); eltern = kand[0] ? kand[0].id : '';
+  }
+  if (!eltern) { toast(e === 2 ? 'Das Issue hat noch keinen Freitext (L1)' : 'Im Issue gibt es noch keine L' + (e - 1) + ' – erst diese anlegen'); return; }
+  const r = { ebene:e, eltern };
+  if (v.cl) r.cl = v.cl; if (v.fn) r.fn = v.fn; if (sig.length) r.sig = sig.slice(); if (ifs.length) r.ifs = ifs.slice();
+  auDialog(iid, kpA, r);
+}
+
 /* ───────── Start ───────── */
 async function boot(){
   binden();
@@ -3581,6 +3612,7 @@ async function boot(){
   if (!Array.isArray(S.interfaces)) S.interfaces = [];
   if (!hashFolgen()) zeichnen();
   gdNachziehen();
+  setTimeout(auVorlage, 200);
 }
 /* Sprungziele aus dem Kontor: #auftraege/system, #auftraege/software, #interfaces, #interfaces/cluster … */
 function hashFolgen(){
