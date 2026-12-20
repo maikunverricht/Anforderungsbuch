@@ -395,6 +395,14 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
 .au-zitat{margin:6px 0 12px;padding:8px 12px;border-left:3px solid var(--line-hi);color:var(--text-2);font-size:13px;white-space:pre-line;max-height:200px;overflow:auto}
 @media (max-width:760px){.au-rq .au-quelle{grid-column:1 / -1}}
 #auAktiv.an{border-color:color-mix(in srgb,var(--teal) 55%,transparent);color:var(--teal-text,var(--teal))}
+.au-sig{display:flex;flex-direction:column;gap:6px}
+.au-sig-chips{display:flex;flex-wrap:wrap;gap:5px}
+.au-sig-chips:empty{display:none}
+.au-sig-chips button{font:500 11.5px/1.5 var(--mono);border:1px dashed var(--line);border-radius:999px;padding:2px 9px;background:none;color:var(--text-3);cursor:pointer}
+.au-sig-chips button.an{border-style:solid;color:var(--teal-text,var(--teal));background:color-mix(in srgb,var(--teal) 13%,transparent);border-color:color-mix(in srgb,var(--teal) 45%,transparent)}
+.au-gr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.au-gr #auGrZeile:not([hidden]){display:flex;gap:6px;flex:1 1 240px}
+.tag.sig{font-family:var(--mono);color:var(--teal-text,var(--teal))}
 .au-mitnehmen{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--text-2)}
 #auVerweis:empty{display:none}
 .akt-l select[data-lv]{width:auto;min-width:0;padding-right:28px}
@@ -823,8 +831,13 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
         <span class="au-nur3"><input class="feld" id="auCl" list="auClListe" autocomplete="off" spellcheck="false"><datalist id="auClListe"></datalist></span>
         <label for="auFn" class="au-nur4">Funktion</label>
         <span class="au-nur4"><input class="feld" id="auFn" list="auFnListe" autocomplete="off" spellcheck="false"><datalist id="auFnListe"></datalist><span class="hinweis" id="auFnHinweis"></span></span>
-        <label for="auIfs" class="au-if">Interfaces</label>
-        <span class="au-if"><input class="feld" id="auIfs" list="auIfListe" autocomplete="off" spellcheck="false" placeholder="z. B. IF-001, IF-004"><datalist id="auIfListe"></datalist><span class="hinweis" id="auIfHinweis"></span></span>
+        <label for="auSigFrei">Signale</label>
+        <span class="au-sig"><span class="au-sig-chips" id="auSigChips"></span>
+          <input class="feld" id="auSigFrei" list="auSigListe" autocomplete="off" spellcheck="false" placeholder="weiteres Signal, Enter übernimmt"><datalist id="auSigListe"></datalist></span>
+        <label for="auIfs" class="au-if">Signalgruppen</label>
+        <span class="au-if"><input class="feld" id="auIfs" list="auIfListe" autocomplete="off" spellcheck="false" placeholder="SystemInterfaces, z. B. IF-001, IF-004"><datalist id="auIfListe"></datalist><span class="hinweis" id="auIfHinweis"></span>
+          <span class="au-gr"><button type="button" class="btn klein" id="auGrNeu">+ Signalgruppe aus den angehakten Signalen</button>
+          <span id="auGrZeile" hidden><input class="feld" id="auGrName" autocomplete="off" placeholder="Name der Signalgruppe"><button type="button" class="btn klein haupt" id="auGrOk">anlegen</button></span></span></span>
         <span></span><span class="hinweis" id="auVerweis"></span>
         <span id="auKinderL"></span><label class="au-mitnehmen" id="auKinderZeile" hidden><input type="checkbox" id="auKinder" checked> <span id="auKinderText"></span></label>
       </div>
@@ -2689,7 +2702,7 @@ function binden(){
     /* Wird im Kontor ein anderes Issue gewählt, zieht das Anforderungsbuch nach */
     if (e.key === 'wb-aktiver-auftrag') { try { const ak = JSON.parse(e.newValue || 'null'); if (ak && ak.id) { UI.auftrag = ak.id; localStorage.setItem('ab-auftrag', ak.id); } } catch (x) {} }
     if (UI.reiter === 'auftraege' && (!e.key || e.key === LS_KP || e.key === 'wb-schaltplan-data' || e.key === 'wb-aktiver-auftrag')) zAuftraege();
-    if (UI.reiter === 'interfaces' && (!e.key || e.key === 'wb-schaltplan-data' || e.key === LS_KP || e.key === 'wb-aktiver-auftrag')) zInterfaces();
+    if (UI.reiter === 'interfaces' && (!e.key || e.key === 'wb-schaltplan-data' || e.key === LS_SIF_NEU || e.key === LS_KP || e.key === 'wb-aktiver-auftrag')) zInterfaces();
     /* Gedächtnis: neue Planungsdatei archivieren, Änderungen aus anderen Fenstern nachladen */
     if (e.key === LS_KP) gdNachziehen();
     else if (!e.key || e.key === 'wb-gedaechtnis-stand') gdLaden();
@@ -2823,7 +2836,8 @@ function zAuftraege(){
     if (r.release) tags.push(`<span class="tag" title="Ablieferprodukt">→ ${esc(r.release)}</span>`);
     if (r.cl) tags.push(`<span class="tag" title="SW-Cluster">${esc(r.cl)}</span>`);
     if (r.fn) tags.push(`<span class="tag" title="Funktion">${esc(r.fn)}()</span>`);
-    (r.ifs || []).forEach(i => { const f = ifVon(i); tags.push(`<span class="tag ifv${f ? '' : ' befund'}" title="${esc(f ? f.name : 'Interface nicht (mehr) vorhanden')}">⇄ ${esc(i)}</span>`); });
+    (r.ifs || []).forEach(i => { const f = ifVon(i); tags.push(`<span class="tag ifv${f ? '' : ' befund'}" title="${esc(f ? f.name + (f.vorgemerkt ? ' · vorgemerkt, der Schaltplan übernimmt sie beim nächsten Öffnen' : '') : 'Signalgruppe nicht (mehr) vorhanden')}">⇄ ${esc(i)}</span>`); });
+    if (r.sig && r.sig.length) tags.push(...r.sig.slice(0, 3).map(x => `<span class="tag sig" title="Signal">${esc(x)}</span>`), ...(r.sig.length > 3 ? [`<span class="tag" title="${esc(r.sig.slice(3).join(', '))}">+${r.sig.length - 3}</span>`] : []));
     const nach = r.ebene < 4 ? `<button type="button" class="btn klein" data-au-neu="${r.ebene + 1}" data-au-el="${esc(r.id)}" data-schreib>+ L${r.ebene + 1}</button>` : '';
     /* Seit 19.12.2026: Lücke (ohne nächste Ebene) mit einem Tipp als Notiz oder Workitem festhalten */
     const luecke = r.ebene < 4 && !kinder(r.id).length && window.WBBefund ? WBBefund.knopf({ text:r.id + ' ohne L' + (r.ebene + 1) + (r.t ? ': ' + norm(r.t).slice(0, 80) : ''), ref:r.id, k:'SWE.1', iid, link:'#auftraege/' + (r.ebene >= 3 ? 'software' : 'system') }) : '';
@@ -2967,11 +2981,12 @@ function vsNehmen(iid, kpA, l1id, l2id){
   const a = auAuftrag(iid, true), st = standFuer(2), x = st && st.reqs.find(y => y.typ === 'req' && y.id === l2id);
   if (!x || a.reqs.some(r => r.id === l2id)) return;
   const o = { id:l2id, ebene:2, eltern:l1id, t:norm(x.text), art:'betroffen' }; if (kpA.bc) o.release = kpA.bc;
+  const s2 = sigAusText(o.t); if (s2.length) o.sig = s2;
   a.reqs.push(o);
   let mit = 0;
   const geh = (liste, pid) => liste.forEach(k => {
     if (UI.vsAb[l2id + '|' + k.id] || a.reqs.some(z => z.id === k.id)) return;
-    const n = { id:k.id, ebene:k.e, eltern:pid, t:k.t, art:'betroffen' };
+    const n = { id:k.id, ebene:k.e, eltern:pid, t:k.t, art:'betroffen' }; const sk = sigAusText(k.t); if (sk.length) n.sig = sk;
     if (k.e === 3 && (kpA.fcs || []).length === 1) n.release = kpA.fcs[0];
     a.reqs.push(n); mit++; geh(k.k, k.id);
   });
@@ -3045,14 +3060,52 @@ function auDialog(iid, kpA, r){
   $$('.au-nur3').forEach(x => x.hidden = e !== 3);
   $$('.au-nur4').forEach(x => x.hidden = e !== 4);
   /* Option C: Verhalten als L2/L3, Datenblatt am Interface – L2 verweist auf Interfaces der Systemgrenze, L3 auf die der Clustergrenze */
-  $$('.au-if').forEach(x => x.hidden = e !== 2 && e !== 3);
+  $$('.au-if').forEach(x => x.hidden = e < 2);
   const ifPassend = ifAlle().filter(f => e === 2 ? f.ebene === 'system' : true);
   $('#auIfListe').innerHTML = ifPassend.map(f => `<option value="${esc(f.id)}">${esc(f.name)} · ${f.ebene === 'system' ? 'System' : 'Cluster ' + esc(f.cluster || '')} · ${f.richtung === 'ein' ? 'Eingänge' : 'Ausgänge'}</option>`).join('');
   $('#auIfs').value = (r.ifs || []).join(', ');
-  const ifHinweis = () => { const ids = ifListe($('#auIfs').value), unb = ids.filter(i => !ifVon(i));
+  const ifHinweis = () => { const ids = ifListe($('#auIfs').value), unb = ids.filter(i => !ifVon(i)), ifPassend = ifAlle().filter(f => e === 2 ? f.ebene === 'system' : true);
+    $('#auIfListe').innerHTML = ifPassend.map(f => `<option value="${esc(f.id)}">${esc(f.name)} · ${f.ebene === 'system' ? 'System' : 'Cluster ' + esc(f.cluster || '')} · ${f.richtung === 'ein' ? 'Eingänge' : 'Ausgänge'}</option>`).join('');
     $('#auIfHinweis').textContent = !ifPassend.length ? (e === 2 ? 'noch keine Interfaces an der Systemgrenze' : 'noch keine Interfaces') :
       unb.length ? 'unbekannt: ' + unb.join(', ') : ids.map(i => ifVon(i).name).join(' · '); };
-  $('#auIfs').oninput = ifHinweis; ifHinweis();
+  $('#auIfs').oninput = () => { ifHinweis(); sigZeigen(); }; ifHinweis();
+  /* Signale der Anforderung: angehakt, im Text, beim Eltern, in den Signalgruppen, am Cluster bzw. an der Funktion im Schaltplan */
+  UI.auSig = (r.sig || []).slice();
+  const eltR = a.reqs.find(x => x.id === r.eltern);
+  const sigKand = () => {
+    const l = [...UI.auSig, ...sigAusText($('#auText').value), ...((eltR && eltR.sig) || [])];
+    ifListe($('#auIfs').value).forEach(i => { const f = ifVon(i); if (f) l.push(...(f.signale || [])); });
+    const sp = spLesen(), sg = ifSignale(), cl = e === 3 ? $('#auCl').value.trim() : (eltR && eltR.cl) || '', fn = e === 4 ? $('#auFn').value.trim().replace(/\(\)$/, '') : '';
+    const mehr = [];
+    if (fn && sp) (sp.comps || []).forEach(c => (c.procs || []).forEach(p => { if (String(p.p || '').replace(/\(\)$/, '') === fn) mehr.push(...(p.R || []), ...(p.W || [])); }));
+    else if (cl && sg && sg.clu.get(cl)) { const v = sg.clu.get(cl); mehr.push(...v.ein.map(x => x.m), ...v.aus.map(x => x.m)); }
+    else if (e === 2 && sg) mehr.push(...sg.sys.ein.map(x => x.m), ...sg.sys.aus.map(x => x.m));
+    return [...new Set([...l, ...mehr.filter(x => !/\(\)$/.test(x)).slice(0, 14)])];
+  };
+  const sigZeigen = () => {
+    $('#auSigChips').innerHTML = sigKand().map(x => `<button type="button" data-sig="${esc(x)}" class="${UI.auSig.includes(x) ? 'an' : ''}" aria-pressed="${UI.auSig.includes(x)}">${esc(x)}</button>`).join('');
+    $$('[data-sig]', $('#auSigChips')).forEach(b => b.onclick = () => { const x = b.dataset.sig, i = UI.auSig.indexOf(x); if (i < 0) UI.auSig.push(x); else UI.auSig.splice(i, 1); sigZeigen(); });
+    $('#auGrNeu').disabled = !UI.auSig.length;
+    $('#auGrNeu').title = UI.auSig.length ? '' : 'Erst Signale anhaken';
+  };
+  const sgAlle = ifSignale(); $('#auSigListe').innerHTML = sgAlle ? [...sgAlle.alle].sort().slice(0, 3000).map(x => `<option value="${esc(x)}">`).join('') : '';
+  $('#auSigFrei').value = '';
+  $('#auSigFrei').onkeydown = ev => { if (ev.key !== 'Enter') return; ev.preventDefault();
+    ifListe($('#auSigFrei').value).forEach(x => { if (!UI.auSig.includes(x)) UI.auSig.push(x); }); $('#auSigFrei').value = ''; sigZeigen(); };
+  $('#auSigFrei').onchange = () => { const v = $('#auSigFrei').value.trim(); if (v && sgAlle && sgAlle.alle.has(v)) { if (!UI.auSig.includes(v)) UI.auSig.push(v); $('#auSigFrei').value = ''; sigZeigen(); } };
+  $('#auText').oninput = sigZeigen;
+  $('#auCl').oninput = sigZeigen; $('#auFn').oninput = sigZeigen;
+  $('#auGrZeile').hidden = true; $('#auGrNeu').hidden = false; $('#auGrName').value = '';
+  $('#auGrNeu').onclick = () => { $('#auGrZeile').hidden = false; $('#auGrNeu').hidden = true; $('#auGrName').focus(); };
+  $('#auGrName').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('#auGrOk').click(); } };
+  $('#auGrOk').onclick = () => {
+    const cl = e === 3 ? $('#auCl').value.trim() : (eltR && eltR.cl) || '';
+    const f = sifAnlegen($('#auGrName').value.trim(), UI.auSig, e, cl);
+    const l = ifListe($('#auIfs').value); l.push(f.id); $('#auIfs').value = l.join(', ');
+    $('#auGrZeile').hidden = true; $('#auGrNeu').hidden = false; ifHinweis(); sigZeigen();
+    toast(f.id + ' · ' + f.name + ' angelegt' + (ifSp() ? ' – der Schaltplan übernimmt sie als SystemInterface' : ''));
+  };
+  sigZeigen();
   $('#auArt').value = r.art || 'neu';
   $('#auRef').value = r.art === 'betroffen' ? r.id : '';
   $('#auRefListe').innerHTML = st ? st.reqs.filter(x => x.typ === 'req').slice(0, 3000).map(x => `<option value="${esc(x.id)}">${esc(norm(x.text).slice(0, 90))}</option>`).join('') : '';
@@ -3096,7 +3149,7 @@ function auDialog(iid, kpA, r){
   const artWechsel = () => { const b = $('#auArt').value === 'betroffen'; $('#auRefZeile').hidden = !b; $('#auRefLabel').hidden = !b; verweisZeigen(); };
   $('#auKinder').checked = true;
   $('#auArt').onchange = artWechsel; artWechsel();
-  $('#auRef').oninput = () => { const x = st && st.reqs.find(y => y.id === $('#auRef').value.trim()); if (x && !$('#auText').value.trim()) $('#auText').value = norm(x.text); verweisZeigen(); };
+  $('#auRef').oninput = () => { const x = st && st.reqs.find(y => y.id === $('#auRef').value.trim()); if (x && !$('#auText').value.trim()) $('#auText').value = norm(x.text); verweisZeigen(); sigZeigen(); };
   $('#auLoeschen').onclick = () => {
     const weg = new Set([r.id]); let mehr = true;
     while (mehr){ mehr = false; a.reqs.forEach(x => { if (!weg.has(x.id) && weg.has(x.eltern)) { weg.add(x.id); mehr = true; } }); }
@@ -3116,7 +3169,8 @@ function auDialog(iid, kpA, r){
     const o = { id, ebene:e, eltern:el || r.eltern, t, art };
     const relv = $('#auRelease').value; if (relv && e <= 3) o.release = relv;
     if (e === 3 && $('#auCl').value.trim()) o.cl = $('#auCl').value.trim();
-    if (e === 2 || e === 3) { const ifs = ifListe($('#auIfs').value); if (ifs.length) o.ifs = ifs; }
+    if (e >= 2) { const ifs = ifListe($('#auIfs').value); if (ifs.length) o.ifs = ifs; }
+    if (UI.auSig && UI.auSig.length) o.sig = UI.auSig.slice();
     if (e === 4) { if ($('#auFn').value.trim()) o.fn = $('#auFn').value.trim().replace(/\(\)$/, ''); if (elt && elt.cl) o.cl = elt.cl; }
     if (neu) a.reqs.push(o);
     else { const i = a.reqs.indexOf(r); a.reqs[i] = o; if (o.id !== r.id) a.reqs.forEach(x => { if (x.eltern === r.id) x.eltern = o.id; }); }
@@ -3144,10 +3198,10 @@ function auCsv(){
   const kp = kpLesen(); const iid = UI.auftrag; if (!iid) return;
   const kpA = kp && kp.auftraege.find(a => a.id === iid); const a = auAuftrag(iid) || { reqs:[] };
   const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
-  const zeilen = [['ID','Ebene','Text','Eltern','Art','Release','Cluster','Funktion','Interfaces','Auftrag','Kunde (Freitext)'].map(q).join(';')];
-  auL1(iid, kpA).forEach(x => zeilen.push([x.id, 'L1', x.t, '', 'Kunde', '', '', '', '', iid, x.quelle].map(q).join(';')));
+  const zeilen = [['ID','Ebene','Text','Eltern','Art','Release','Cluster','Funktion','Interfaces','Auftrag','Kunde (Freitext)','Signale'].map(q).join(';')];
+  auL1(iid, kpA).forEach(x => zeilen.push([x.id, 'L1', x.t, '', 'Kunde', '', '', '', '', iid, x.quelle, ''].map(q).join(';')));
   a.reqs.slice().sort((x, y) => x.ebene - y.ebene || x.id.localeCompare(y.id))
-    .forEach(r => zeilen.push([r.id, 'L' + r.ebene, r.t, r.eltern, r.art, r.release, r.cl, r.fn, (r.ifs || []).join(', '), iid, ''].map(q).join(';')));
+    .forEach(r => zeilen.push([r.id, 'L' + r.ebene, r.t, r.eltern, r.art, r.release, r.cl, r.fn, (r.ifs || []).join(', '), iid, '', (r.sig || []).join(', ')].map(q).join(';')));
   const name = 'anforderungen_' + iid + '.csv', inhalt = '﻿' + zeilen.join('\r\n');
   /* Mit Auftragsordner: nach 01_Anforderungen, sonst herunterladen */
   if (window.WBAblage && WBAblage.ordnerVon(iid)) {
@@ -3167,7 +3221,7 @@ function auLesekopie(){
     if (!a.reqs.length && !(a.l1 && a.l1.length)) return;
     out[iid] = { l1:l1.map(x => ({ id:x.id, t:norm(x.t || x.quelle).slice(0, 240), formuliert:!auL1Befund(x) })),
       reqs:a.reqs.map(r => { const o = { id:r.id, ebene:r.ebene, eltern:r.eltern, t:norm(r.t).slice(0, 240), art:r.art };
-        if (r.release) o.release = r.release; if (r.cl) o.cl = r.cl; if (r.fn) o.fn = r.fn; if (r.ifs && r.ifs.length) o.ifs = r.ifs; return o; }) };
+        if (r.release) o.release = r.release; if (r.cl) o.cl = r.cl; if (r.fn) o.fn = r.fn; if (r.ifs && r.ifs.length) o.ifs = r.ifs; if (r.sig && r.sig.length) o.sig = r.sig; return o; }) };
   });
   return out;
 }
@@ -3334,7 +3388,38 @@ function gdBinden(){
    das Anforderungsbuch beschreibt sie (Datenblatt in S.interfaces, je ID). Ohne Gruppen aus dem Schaltplan gilt die eigene Liste weiter. */
 function ifSp(){ const sp = spLesen(); return sp && Array.isArray(sp.interfaces) ? sp.interfaces : null; }
 function ifAlle(){ const g = ifSp(); if (!g) return S.interfaces || [];
-  return g.map(x => Object.assign({}, (S.interfaces || []).find(d => d.id === x.id) || {}, x, { ausSp:true })); }
+  const da = new Set(g.map(x => x.id)), vor = sifVorgemerkt().filter(x => !da.has(x.id));
+  return g.map(x => Object.assign({}, (S.interfaces || []).find(d => d.id === x.id) || {}, x, { ausSp:true }))
+    .concat(vor.map(x => Object.assign({}, (S.interfaces || []).find(d => d.id === x.id) || {}, x, { ausSp:true, vorgemerkt:true }))); }
+/* Seit 20.12.2026: Signalgruppen = SystemInterfaces des Schaltplans. Legt das Anforderungsbuch eine an,
+   steht sie in wb-sif-neu, bis der Schaltplan sie übernimmt (dort Reiter Schnittstellen). */
+const LS_SIF_NEU = 'wb-sif-neu';
+function sifVorgemerkt(){ try { const v = JSON.parse(localStorage.getItem(LS_SIF_NEU) || '[]'); return Array.isArray(v) ? v.filter(x => x && x.id && Array.isArray(x.signale)) : []; } catch (e) { return []; } }
+const SIG_RE = /\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b/g;
+function sigAusText(t){ return [...new Set(String(t || '').match(SIG_RE) || [])]; }
+/* Grenze einer neuen Signalgruppe: die Grenze im Schaltplan, die die meisten Signale enthält */
+function sifGrenze(signale, e, cl){
+  const sig = ifSignale(), kand = [];
+  if (sig) {
+    ['ein', 'aus'].forEach(ri => kand.push({ ebene:'system', richtung:ri, cluster:'', l:sig.sys[ri] }));
+    sig.clu.forEach((v, k) => ['ein', 'aus'].forEach(ri => kand.push({ ebene:'cluster', richtung:ri, cluster:k, l:v[ri] })));
+  }
+  let best = null, bn = 0;
+  kand.forEach(k => { const m = new Set(k.l.map(x => x.m)), n = signale.filter(x => m.has(x)).length;
+    const bonus = (e === 2 && k.ebene === 'system') || (e > 2 && k.cluster === cl) ? 0.5 : 0;
+    if (n && n + bonus > bn) { bn = n + bonus; best = k; } });
+  return best ? { ebene:best.ebene, richtung:best.richtung, cluster:best.cluster } : { ebene:e === 2 ? 'system' : 'cluster', richtung:'ein', cluster:e === 2 ? '' : (cl || '') };
+}
+function sifAnlegen(name, signale, e, cl){
+  const ids = new Set(ifAlle().map(f => f.id).concat((S.interfaces || []).map(f => f.id)));
+  let n = 1; while (ids.has('IF-' + String(n).padStart(3, '0'))) n++;
+  const f = Object.assign({ id:'IF-' + String(n).padStart(3, '0'), name:name || 'Neue Signalgruppe', signale:signale.slice() }, sifGrenze(signale, e, cl));
+  if (ifSp()) {
+    const l = sifVorgemerkt(); l.push(Object.assign({ von:'anforderungsbuch', zeit:new Date().toISOString() }, f));
+    try { localStorage.setItem(LS_SIF_NEU, JSON.stringify(l)); } catch (err) {}
+  } else (S.interfaces || (S.interfaces = [])).push(f);
+  return f;
+}
 const ifVon = id => ifAlle().find(f => f.id === id);
 const ifListe = t => [...new Set(String(t || '').split(/[,;\s]+/).map(x => x.trim()).filter(Boolean))];
 function ifNeueId(){ let n = 1; const ids = new Set((S.interfaces || []).map(f => f.id)); while (ids.has('IF-' + String(n).padStart(3, '0'))) n++; return 'IF-' + String(n).padStart(3, '0'); }
