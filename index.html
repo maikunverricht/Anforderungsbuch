@@ -770,7 +770,7 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
         <div class="liste" id="kaListe"></div>
         <aside class="ka-ab" id="kaAb" aria-label="Ableiten"></aside>
       </div>
-      <p class="hinweis" style="margin-top:12px"><b>Kundenanforderungen</b> – die L1 aller Issues aus Aufträgen und Gedächtnis. Bündel entstehen ohne KI aus gemeinsamen Fachwörtern, Signalen und Tags. Anhaken, was eine gemeinsame Systemanforderung bekommen soll: Die L2 mit L3 und L4 darunter landet im Auftrag des ersten Issues und deckt alle angehakten L1 ab. „CSV für DOORS“ enthält alle neuen L2–L4 aus allen Aufträgen.</p>
+      <p class="hinweis" style="margin-top:12px"><b>Kundenanforderungen</b> – die L1 aller Issues aus Aufträgen und Gedächtnis. Bündel entstehen ohne KI aus gemeinsamen Fachwörtern, Signalen und Tags. Anhaken, was eine gemeinsame Systemanforderung bekommen soll: Die L2 mit L3 und L4 darunter landet im Auftrag des ersten Issues und deckt alle angehakten L1 ab. „CSV für DOORS“ enthält alle neuen L2–L4 aus allen Aufträgen und die L1, die sie abdecken; eine L2 nennt diese L1 als Eltern.</p>
     </div>
     <div class="leiste gd-issues">
       <input class="feld such" id="gdSuch" type="search" placeholder="ID, Titel, Freitext oder Tag suchen" autocomplete="off" spellcheck="false" aria-label="Gedächtnis durchsuchen">
@@ -3786,19 +3786,19 @@ function kaAnlegen(){
   zKunden();
 }
 function kaCsv(){
+  /* Die L1 stehen mit in der CSV (Maik: „kann in DOORS stehen“); eine L2 hat alle L1, die sie abdeckt, als Eltern */
   const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"', L = kaSammeln(), l1 = new Map(L.map(x => [x.id, x])), da = new Set();
-  const z = [['ID','Ebene','Text','Eltern','Cluster','Funktion','Signale','Signalgruppe','Deckt Kundenanforderung','Kundenanforderung (Text)','Issue'].map(q).join(';')];
+  const z = [['ID','Ebene','Text','Eltern','Cluster','Funktion','Signale','Signalgruppe','Issue','Kunde (Freitext)'].map(q).join(';')];
   const alle = [];
   Object.keys(S.auftraege || {}).sort().forEach(iid => (S.auftraege[iid].reqs || []).forEach(r => { if (r.art === 'neu' && !da.has(r.id)) { da.add(r.id); alle.push([iid, r]); } }));
-  alle.sort((x, y) => x[0].localeCompare(y[0]) || x[1].ebene - y[1].ebene || x[1].id.localeCompare(y[1].id));
-  alle.forEach(([iid, r]) => {
-    const d = r.ebene === 2 ? (r.deckt && r.deckt.length ? r.deckt : [r.eltern]) : [];
-    z.push([r.id, 'L' + r.ebene, r.t, r.ebene === 2 ? '' : r.eltern, r.cl, r.fn, (r.sig || []).join(', '), (r.ifs || []).join(', '), d.join(', '),
-      d.map(id => { const x = l1.get(id); return x ? (x.t || x.quelle) : ''; }).filter(Boolean).join(' | '), iid].map(q).join(';'));
-  });
-  if (z.length < 2) { toast('Noch keine neuen Anforderungen in den Aufträgen'); return; }
+  if (!alle.length) { toast('Noch keine neuen Anforderungen in den Aufträgen'); return; }
+  alle.sort((x, y) => x[1].ebene - y[1].ebene || x[0].localeCompare(y[0]) || x[1].id.localeCompare(y[1].id));
+  const eltern = r => r.ebene === 2 && r.deckt && r.deckt.length ? r.deckt : [r.eltern];
+  const kunde = new Set(); alle.forEach(([, r]) => { if (r.ebene === 2) eltern(r).forEach(id => kunde.add(id)); });
+  [...kunde].sort().forEach(id => { const x = l1.get(id); if (x) z.push([x.id, 'L1', x.t || x.quelle, '', '', '', '', '', x.iid, x.quelle].map(q).join(';')); });
+  alle.forEach(([iid, r]) => z.push([r.id, 'L' + r.ebene, r.t, eltern(r).join(', '), r.cl, r.fn, (r.sig || []).join(', '), (r.ifs || []).join(', '), iid, ''].map(q).join(';')));
   herunterladen('doors_neu_' + new Date().toISOString().slice(0, 10) + '.csv', '\ufeff' + z.join('\r\n'), 'text/csv;charset=utf-8');
-  toast((z.length - 1) + ' neue Anforderungen als CSV');
+  toast((z.length - 1) + ' Zeilen als CSV, davon ' + kunde.size + ' Kundenanforderungen');
 }
 function kaCsvIf(){
   const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"', g = ifAlle();
