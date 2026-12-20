@@ -323,6 +323,41 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
 .gd-neu{height:22px;width:110px;border-radius:100px;border:1px dashed var(--line);background:transparent;color:var(--text);font:500 12px/1 var(--mono);padding:0 8px}
 .gd-neu:focus{outline:none;border-color:var(--line-hi)}
 @media (max-width:720px){.gd-is{grid-template-columns:minmax(0,1fr)}.gd-is .mt,.gd-is .kn{grid-column:1;grid-row:auto;align-items:flex-start;flex-direction:row;flex-wrap:wrap}}
+/* Kundenanforderungen im Gedächtnis (seit 20.12.2026) */
+.gd-sicht{margin-bottom:10px}
+.kz.ka-kz{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ka-raster{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);gap:14px;align-items:start}
+.ka-ab{position:sticky;top:12px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--glass);display:flex;flex-direction:column;gap:8px}
+.ka-ab h2{font-size:16px;margin:0}
+.ka-ab label{font:500 11px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin-top:4px}
+.ka-ab textarea{min-height:76px;resize:vertical}
+.ka-ab .feld,.ka-ab textarea,.ka-ab select{width:100%;box-sizing:border-box}
+.ka-ab ul{margin:0;padding-left:18px;font-size:13px;color:var(--text-2)}
+.ka-ab ul b{font-family:var(--mono);font-size:12px;margin-right:6px;color:var(--text)}
+.ka-z{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px}
+.ka-z .feld{height:30px}
+.ka-z .voll{grid-column:1/-1}
+.ka-z .x{all:unset;cursor:pointer;padding:0 6px;color:var(--text-3);font-size:16px}
+.ka-eb{font:700 11px var(--mono);padding:2px 6px;border-radius:6px;background:var(--film,rgba(127,127,127,.12))}
+.ka-reihe{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ka-bd{border:1px solid var(--line);border-radius:14px;background:var(--glass)}
+.ka-bk{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:11px 14px;width:100%}
+.ka-bk h3{font-size:14.5px;margin:0;overflow-wrap:anywhere}
+.ka-bk .sub{font:500 12px/1.3 var(--mono);color:var(--text-3)}
+.ka-bk .tg{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px}
+.ka-st{font:600 11.5px var(--mono);white-space:nowrap}
+.ka-st.ok{color:var(--teal-text,var(--teal))}.ka-st.teil,.ka-st.offen{color:var(--amber-text,var(--amber))}
+.ka-l1{display:grid;grid-template-columns:20px 130px minmax(0,1fr);gap:4px 10px;padding:9px 14px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5}
+.ka-l1 input{width:17px;height:17px;margin-top:2px;accent-color:var(--amber)}
+.ka-l1 .id{font:600 12px/1.45 var(--mono);color:var(--teal-text,var(--teal));word-break:break-all}
+.ka-l1 .id small{display:block;font-weight:500;color:var(--text-3)}
+.ka-l1 .von{grid-column:3;font-size:12.5px;color:var(--text-3)}
+.ka-l1 .von b{font-family:var(--mono);color:var(--text-2)}
+.ka-l1.weg{opacity:.75}
+.ka-l1 .roh{color:var(--text-2);font-style:italic}
+@media (max-width:900px){.ka-raster{grid-template-columns:minmax(0,1fr)}.ka-ab{position:static}.kz.ka-kz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.ka-l1{grid-template-columns:20px minmax(0,1fr)}.ka-l1>span:nth-child(3),.ka-l1 .von{grid-column:2}}
+.ka-ab textarea{border-radius:10px;border:1px solid var(--line);background:var(--glass-2);color:var(--text)}
 .au-info{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin:2px 0 10px}
 .au-info b{font-size:15px}
 .au-info span{font:500 12px/1.3 var(--mono);color:var(--text-3)}
@@ -717,7 +752,27 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
   </section>
 
   <section class="ansicht" id="v-gedaechtnis" aria-label="Gedächtnis">
-    <div class="leiste">
+    <div class="leiste gd-sicht" role="group" aria-label="Ansicht im Gedächtnis">
+      <button type="button" class="chip an" data-gdsicht="issues">Issues</button>
+      <button type="button" class="chip" data-gdsicht="ka">Kundenanforderungen</button>
+    </div>
+    <div id="gdKa" hidden>
+      <div class="leiste">
+        <input class="feld such" id="kaSuch" type="search" placeholder="Thema, Signal oder Issue suchen" autocomplete="off" spellcheck="false" aria-label="Kundenanforderungen durchsuchen">
+        <button type="button" class="chip an" data-kaf="alle">Alle</button>
+        <button type="button" class="chip" data-kaf="offen">Ohne L2</button>
+        <span style="flex:1"></span>
+        <button type="button" class="btn klein" id="kaCsv">CSV für DOORS</button>
+        <button type="button" class="btn klein" id="kaCsvIf">Signalgruppen (CSV)</button>
+      </div>
+      <div class="kz au-kz ka-kz" id="kaKz"></div>
+      <div class="ka-raster">
+        <div class="liste" id="kaListe"></div>
+        <aside class="ka-ab" id="kaAb" aria-label="Ableiten"></aside>
+      </div>
+      <p class="hinweis" style="margin-top:12px"><b>Kundenanforderungen</b> – die L1 aller Issues aus Aufträgen und Gedächtnis. Bündel entstehen ohne KI aus gemeinsamen Fachwörtern, Signalen und Tags. Anhaken, was eine gemeinsame Systemanforderung bekommen soll: Die L2 mit L3 und L4 darunter landet im Auftrag des ersten Issues und deckt alle angehakten L1 ab. „CSV für DOORS“ enthält alle neuen L2–L4 aus allen Aufträgen.</p>
+    </div>
+    <div class="leiste gd-issues">
       <input class="feld such" id="gdSuch" type="search" placeholder="ID, Titel, Freitext oder Tag suchen" autocomplete="off" spellcheck="false" aria-label="Gedächtnis durchsuchen">
       <button type="button" class="chip an" data-gdf="alle">Alle</button>
       <button type="button" class="chip" data-gdf="export">In der Planungsdatei</button>
@@ -728,9 +783,9 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
       <button type="button" class="btn klein" id="gdLaden" data-schreib>Sicherung zusammenführen</button>
       <input type="file" id="gdDatei" accept=".json,application/json" hidden>
     </div>
-    <div class="gd-wolke" id="gdWolke"></div>
-    <div class="liste" id="gdListe"></div>
-    <p class="hinweis" style="margin-top:12px"><b>Gedächtnis</b> – jedes Issue, das je in der Planungsdatei stand, mit seinem Freitext. Es bleibt, auch wenn das Issue aus dem Export fällt, und nur auf diesem Gerät. <b>Tags</b> kommen von selbst aus Namen, die im Freitext oder Titel stehen: Cluster, Komponenten, Funktionen und Signale aus dem Schaltplan, Interfaces von hier und BC/FC aus der Planung. Eigene Tags kommen dazu; ein Klick auf × blendet einen Tag für dieses Issue aus. Klick auf einen Tag filtert.</p>
+    <div class="gd-wolke gd-issues" id="gdWolke"></div>
+    <div class="liste gd-issues" id="gdListe"></div>
+    <p class="hinweis gd-issues" style="margin-top:12px"><b>Gedächtnis</b> – jedes Issue, das je in der Planungsdatei stand, mit seinem Freitext. Es bleibt, auch wenn das Issue aus dem Export fällt, und nur auf diesem Gerät. <b>Tags</b> kommen von selbst aus Namen, die im Freitext oder Titel stehen: Cluster, Komponenten, Funktionen und Signale aus dem Schaltplan, Interfaces von hier und BC/FC aus der Planung. Eigene Tags kommen dazu; ein Klick auf × blendet einen Tag für dieses Issue aus. Klick auf einen Tag filtert.</p>
   </section>
 
   <section class="ansicht" id="v-vergleich" aria-label="Vergleich">
@@ -3172,6 +3227,7 @@ function auDialog(iid, kpA, r){
     if (e === 3 && $('#auCl').value.trim()) o.cl = $('#auCl').value.trim();
     if (e >= 2) { const ifs = ifListe($('#auIfs').value); if (ifs.length) o.ifs = ifs; }
     if (UI.auSig && UI.auSig.length) o.sig = UI.auSig.slice();
+    if (r.deckt && r.deckt.length && e === 2) o.deckt = r.deckt.slice();
     if (e === 4) { if ($('#auFn').value.trim()) o.fn = $('#auFn').value.trim().replace(/\(\)$/, ''); if (elt && elt.cl) o.cl = elt.cl; }
     if (neu) a.reqs.push(o);
     else { const i = a.reqs.indexOf(r); a.reqs[i] = o; if (o.id !== r.id) a.reqs.forEach(x => { if (x.eltern === r.id) x.eltern = o.id; }); }
@@ -3222,7 +3278,7 @@ function auLesekopie(){
     if (!a.reqs.length && !(a.l1 && a.l1.length)) return;
     out[iid] = { l1:l1.map(x => ({ id:x.id, t:norm(x.t || x.quelle).slice(0, 240), formuliert:!auL1Befund(x) })),
       reqs:a.reqs.map(r => { const o = { id:r.id, ebene:r.ebene, eltern:r.eltern, t:norm(r.t).slice(0, 240), art:r.art };
-        if (r.release) o.release = r.release; if (r.cl) o.cl = r.cl; if (r.fn) o.fn = r.fn; if (r.ifs && r.ifs.length) o.ifs = r.ifs; if (r.sig && r.sig.length) o.sig = r.sig; return o; }) };
+        if (r.release) o.release = r.release; if (r.cl) o.cl = r.cl; if (r.fn) o.fn = r.fn; if (r.ifs && r.ifs.length) o.ifs = r.ifs; if (r.sig && r.sig.length) o.sig = r.sig; if (r.deckt && r.deckt.length) o.deckt = r.deckt; return o; }) };
   });
   return out;
 }
@@ -3234,7 +3290,7 @@ function auLesekopie(){
    (Cluster, Komponenten, Funktionen, Signale aus dem Schaltplan, Interfaces von
    hier, BC/FC aus der Planung); eigene Tags kommen dazu, automatische lassen sich
    je Issue ausblenden (tagsWeg). */
-const GD = { d:null, such:'', filter:'alle', tag:'', max:150, namen:null, mehr:[], schl:'', fokus:'' };
+const GD = { d:null, sicht:'issues', such:'', filter:'alle', tag:'', max:150, namen:null, mehr:[], schl:'', fokus:'' };
 const GD_ART = { cl:'Cluster (Schaltplan)', fc:'Komponente / FC', fn:'Funktion (Schaltplan)', sig:'Signal (Schaltplan)',
   if:'Interface', bc:'BC-Release (Planung)', hand:'eigener Tag' };
 const gdSchaufenster = () => !!(window.WBTor && WBTor.beispiel && WBTor.beispiel());
@@ -3283,6 +3339,7 @@ function gdTags(e){
 const gdDatum = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('de-DE'); };
 
 function zGedaechtnis(){
+  gdSichtZeigen(); if (GD.sicht === 'ka') { zKunden(); return; }
   const el = $('#gdListe'), wolke = $('#gdWolke');
   $$('[data-gdf]').forEach(b => b.classList.toggle('an', b.dataset.gdf === GD.filter));
   if (gdSchaufenster()) { wolke.innerHTML = ''; el.innerHTML = '<div class="leer"><h2>Nur mit eigener Lizenz</h2>Das Gedächtnis zeigt echte Issues aus der Planungsdatei – erst nach dem Freischalten.</div>'; return; }
@@ -3356,6 +3413,7 @@ async function gdZusammenfuehren(d){
   });
 }
 function gdBinden(){
+  kaBinden();
   $('#gdSuch').oninput = e => { GD.such = e.target.value.trim(); GD.max = 150; zGedaechtnis(); };
   $$('[data-gdf]').forEach(b => b.onclick = () => { GD.filter = b.dataset.gdf; GD.max = 150; zGedaechtnis(); });
   $('#gdWolke').onclick = e => { const t = e.target.closest('[data-gdtag]'); if (!t) return; GD.tag = GD.tag === t.dataset.gdtag ? '' : t.dataset.gdtag; GD.max = 150; zGedaechtnis(); };
@@ -3566,6 +3624,188 @@ function ifDialog(f, vor){
     speichern(); setTimeout(zeichnen, 0); toast(o.id + (neu ? ' angelegt' : ' gespeichert'));
   };
   $('#ifDlg').showModal(); setTimeout(() => $('#ifName').focus(), 30);
+}
+
+/* ───────── Kundenanforderungen (seit 20.12.2026, Maik) ─────────
+   Die L1 aller Issues sammeln (Aufträge und Gedächtnis), ohne KI bündeln, daraus eine L2 mit
+   L3/L4, Signalen und Signalgruppen ableiten und als CSV nach DOORS geben. Eine abgeleitete L2
+   liegt im Auftrag des ersten angehakten Issues und trägt in `deckt` alle abgedeckten L1. */
+const KA = { such:'', filter:'alle', wahl:[], offen:new Set(), e:null };
+function kaSammeln(){
+  const kp = kpLesen(), imKp = new Set(kp ? kp.auftraege.map(a => a.id) : []);
+  const iids = new Set([...Object.keys(S.auftraege || {}), ...imKp, ...(GD.d && !gdSchaufenster() ? Object.keys(GD.d.issues) : [])]);
+  const deckt = new Map();
+  Object.keys(S.auftraege || {}).forEach(iid => (S.auftraege[iid].reqs || []).forEach(r => {
+    if (r.ebene !== 2) return;
+    [r.eltern, ...(r.deckt || [])].forEach(id => { if (id && !deckt.has(id)) deckt.set(id, r.id); });
+  }));
+  const out = [];
+  iids.forEach(iid => {
+    const kpA = kp && kp.auftraege.find(x => x.id === iid), g = GD.d && GD.d.issues[iid], a = S.auftraege && S.auftraege[iid];
+    let l1 = (a && a.l1 && a.l1.length) || kpA ? auL1(iid, kpA) : [];
+    if (!l1.length && g && norm(g.text)) l1 = [{ id:iid + '-L1', quelle:g.text, t:'' }];
+    const tags = g && !gdSchaufenster() ? gdTags(g) : [];
+    l1.forEach(x => out.push({ id:x.id, iid, t:norm(x.t), quelle:norm(x.quelle), befund:auL1Befund(x), titel:(g && g.titel) || (kpA && kpA.titel) || '',
+      drin:imKp.has(iid), tags, l2:deckt.get(x.id) || '' }));
+  });
+  return out;
+}
+/* Bündel: Kosinus über Fachwörter (Signale doppelt) und Tags, gewichtet nach Seltenheit */
+function kaBuendeln(L){
+  const W = L.map(x => { const m = vsWoerter((x.t || x.quelle) + ' ' + x.titel); x.tags.forEach(t => m.set('#' + t.n.toLowerCase(), { w:t.n, sig:t.k === 'sig' })); return m; });
+  const df = new Map(); W.forEach(m => m.forEach((v, k) => df.set(k, (df.get(k) || 0) + 1)));
+  const N = L.length, idf = k => Math.log(1 + N / df.get(k));
+  const vek = W.map(m => { const v = new Map(); m.forEach((x, k) => { if (df.get(k) > 1) v.set(k, idf(k) * (x.sig ? 2 : 1)); }); return v; });
+  const nrm = vek.map(v => Math.sqrt([...v.values()].reduce((s, x) => s + x * x, 0)) || 1);
+  const p = L.map((x, i) => i), f = i => p[i] === i ? i : (p[i] = f(p[i]));
+  for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+    if (L[i].iid === L[j].iid && !L[i].t) continue;
+    let s = 0, n = 0, sig = false;
+    vek[i].forEach((x, k) => { const y = vek[j].get(k); if (y) { s += x * y; n++; if (W[i].get(k).sig) sig = true; } });
+    if ((n >= 2 || sig) && s / (nrm[i] * nrm[j]) >= 0.28) p[f(i)] = f(j);
+  }
+  const gr = new Map(); L.forEach((x, i) => { const r = f(i); if (!gr.has(r)) gr.set(r, []); gr.get(r).push(i); });
+  return [...gr.values()].map(ix => {
+    const l1 = ix.map(i => L[i]), z = new Map();
+    if (ix.length > 1) ix.forEach(i => vek[i].forEach((x, k) => { const v = z.get(k) || { w:W[i].get(k).w, s:0, c:0 }; v.s += x; v.c++; z.set(k, v); }));
+    const wo = [...z.values()].filter(v => v.c > 1).sort((a, b) => b.s - a.s).slice(0, 4).map(v => v.w);
+    const titel = ix.length > 1 ? (wo.slice(0, 3).join(' · ') || l1[0].titel || l1[0].iid) : (l1[0].titel || l1[0].iid);
+    return { id:l1.map(x => x.id).sort()[0], titel, wo, l1 };
+  }).sort((a, b) => b.l1.length - a.l1.length || a.titel.localeCompare(b.titel));
+}
+function kaDeckung(b){ const n = b.l1.filter(x => x.l2).length; return n === b.l1.length ? 'ok' : n ? 'teil' : 'offen'; }
+function zKunden(){
+  const el = $('#kaListe'); if (!el) return;
+  $$('[data-kaf]').forEach(b => b.classList.toggle('an', b.dataset.kaf === KA.filter));
+  const L = kaSammeln(), B = kaBuendeln(L), ab = L.filter(x => x.l2).length;
+  $('#kaKz').innerHTML = `<div><b>${L.length}</b><span>Kundenanforderungen</span></div><div><b>${B.length}</b><span>Bündel</span></div>` +
+    `<div class="gut"><b>${ab}</b><span>durch eine L2 abgedeckt</span></div><div class="warn"><b>${L.length - ab}</b><span>noch ohne L2</span></div>`;
+  if (!L.length) { el.innerHTML = '<div class="leer"><h2>Noch keine Kundenanforderungen</h2>Sie kommen aus dem Freitext der Issues: Planungsdatei laden oder im Reiter Aufträge die L1 formulieren.</div>'; kaAbleiten(L); return; }
+  const q = KA.such.toLowerCase();
+  const sicht = B.filter(b => (KA.filter === 'alle' || kaDeckung(b) !== 'ok') &&
+    (!q || (b.titel + ' ' + b.l1.map(x => x.iid + ' ' + x.t + ' ' + x.quelle + ' ' + x.tags.map(t => t.n).join(' ')).join(' ')).toLowerCase().includes(q)));
+  const gew = new Set(KA.wahl);
+  el.innerHTML = sicht.map(b => {
+    const d = kaDeckung(b), n = b.l1.filter(x => x.l2).length, auf = KA.offen.has(b.id) || q || b.l1.some(x => gew.has(x.id)), nIs = new Set(b.l1.map(x => x.iid)).size;
+    return `<div class="ka-bd"><button type="button" class="ka-bk" data-kab="${esc(b.id)}" aria-expanded="${!!auf}"><span>${auf ? '▾' : '▸'}</span>
+      <span><h3>${esc(b.titel)}</h3><span class="sub">${b.l1.length} Kundenanforderung${b.l1.length === 1 ? '' : 'en'}${nIs > 1 ? ' aus ' + nIs + ' Issues' : ''}</span></span>
+      <span class="ka-st ${d}">${d === 'ok' ? 'abgedeckt' : d === 'teil' ? n + ' von ' + b.l1.length + ' abgedeckt' : 'ohne L2'}</span>
+      ${b.wo.length > 3 || (b.l1.length === 1 && b.l1[0].tags.length) ? `<span class="tg">${(b.l1.length > 1 ? b.wo.slice(3) : b.l1[0].tags.slice(0, 4).map(t => t.n)).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</span>` : ''}</button>
+      ${auf ? b.l1.map(x => `<div class="ka-l1${x.drin ? '' : ' weg'}"><input type="checkbox" data-kaw="${esc(x.id)}" aria-label="${esc(x.id)} auswählen"${gew.has(x.id) ? ' checked' : ''}${x.l2 ? ' disabled' : ''}>
+        <span class="id">${esc(x.iid)}<small>${x.drin ? 'in der Planungsdatei' : 'nur im Gedächtnis'}</small></span>
+        <span>${x.t ? esc(x.t) : `<span class="roh">${esc(x.quelle.slice(0, 400))}</span>`}</span>
+        <span class="von">${x.l2 ? 'abgedeckt durch <b>' + esc(x.l2) + '</b>' : x.befund ? 'noch nicht prüfbar: ' + esc(x.befund) : 'noch keine L2'}</span></div>`).join('') : ''}</div>`;
+  }).join('') || '<div class="leer">Nichts passt zu Suche und Filter.</div>';
+  kaAbleiten(L);
+}
+function kaZeile(k, i, q){
+  const grp = ifAlle().filter(f => k.e === 2 ? f.ebene === 'system' : true);
+  return `<div class="ka-z" data-kaz="${i}"><span class="ka-eb">L${k.e}</span>
+    ${k.e === 2 ? '<span class="hinweis">Systemanforderung</span>' : `<span class="ka-reihe"><input class="feld" data-kf="cl" value="${esc(k.cl || '')}" list="kaClL" placeholder="Cluster" aria-label="Cluster"${k.e === 4 ? ' style="max-width:44%"' : ''}>${k.e === 4 ? `<input class="feld" data-kf="fn" value="${esc(k.fn || '')}" list="kaFnL" placeholder="Funktion" aria-label="Funktion" style="max-width:52%">` : ''}</span>`}
+    ${k.e === 2 ? '' : `<button type="button" class="x" data-kax="${i}" aria-label="Zeile entfernen">×</button>`}
+    ${k.e === 2 ? '' : `<input class="feld voll" data-kf="t" value="${esc(k.t || '')}" placeholder="Text der L${k.e}" aria-label="Text der L${k.e}">`}
+    <input class="feld voll" data-kf="sig" value="${esc((k.sig || []).join(', '))}" list="kaSigL" placeholder="Signale, mit Komma getrennt" aria-label="Signale">
+    <span class="ka-reihe voll"><select class="sel" data-kf="ifs" aria-label="Signalgruppe" style="flex:1"><option value="">keine Signalgruppe</option>${grp.map(f => `<option value="${esc(f.id)}"${(k.ifs || [])[0] === f.id ? ' selected' : ''}>${esc(f.id + ' · ' + f.name)}</option>`).join('')}<option value="+">+ neue aus den Signalen …</option></select></span></div>`;
+}
+function kaAbleiten(L){
+  const el = $('#kaAb'); if (!el) return;
+  const gew = KA.wahl.map(id => L.find(x => x.id === id)).filter(Boolean);
+  KA.wahl = gew.map(x => x.id);
+  if (!gew.length) { KA.e = null;
+    el.innerHTML = '<h2>Ableiten</h2><p class="hinweis">Hake in einem Bündel die Kundenanforderungen an, die eine gemeinsame Systemanforderung bekommen sollen. Hier entsteht dann die L2 mit L3 und L4 darunter.</p>'; return; }
+  if (!KA.e) { const t = gew.map(x => x.t || x.quelle).join(' ');
+    KA.e = { t:(gew.find(x => x.t) || {}).t || '', k:[{ e:2, sig:sigAusText(t).concat(gew.flatMap(x => x.tags.filter(g => g.k === 'sig').map(g => g.n))).filter((x, i, a) => a.indexOf(x) === i), ifs:[] }] }; }
+  const q = auQuellen(), sg = ifSignale();
+  el.innerHTML = `<h2>Neue Systemanforderung</h2><p class="hinweis">deckt ${gew.length} Kundenanforderung${gew.length > 1 ? 'en' : ''} ab · landet im Auftrag ${esc(gew[0].iid)}</p>
+    <ul>${gew.map(x => `<li><b>${esc(x.iid)}</b>${esc((x.t || x.quelle).slice(0, 160))}</li>`).join('')}</ul>
+    <label for="kaL2">L2 · Text</label><textarea class="feld au-text" id="kaL2" rows="3" placeholder="Das System muss …">${esc(KA.e.t)}</textarea>
+    ${kaZeile(KA.e.k[0], 0, q)}
+    <label>Darunter · Software-Anforderungen</label>
+    ${KA.e.k.slice(1).map((k, i) => kaZeile(k, i + 1, q)).join('') || '<p class="hinweis">Noch keine L3 oder L4.</p>'}
+    <div class="ka-reihe"><button class="btn klein" type="button" id="kaPlus3">+ L3</button><button class="btn klein" type="button" id="kaPlus4">+ L4</button></div>
+    <p class="hinweis" id="kaFehler" role="alert"></p>
+    <div class="ka-reihe"><button class="btn haupt" type="button" id="kaAnlegen"${sperre ? ' disabled title="Ohne Lizenz lässt sich nichts anlegen"' : ''}>Anlegen und verknüpfen</button><button class="btn klein" type="button" id="kaAbbr">Auswahl aufheben</button></div>
+    <datalist id="kaClL">${q.cluster.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <datalist id="kaFnL">${q.alle.slice(0, 2000).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <datalist id="kaSigL">${sg ? [...sg.alle].sort().slice(0, 3000).map(x => `<option value="${esc(x)}">`).join('') : ''}</datalist>`;
+}
+function kaBinden(){
+  $$('[data-gdsicht]').forEach(b => b.onclick = () => { GD.sicht = b.dataset.gdsicht; gdSichtZeigen(); zGedaechtnis(); });
+  $('#kaSuch').oninput = e => { KA.such = e.target.value.trim(); zKunden(); };
+  $$('[data-kaf]').forEach(b => b.onclick = () => { KA.filter = b.dataset.kaf; zKunden(); });
+  $('#kaListe').onclick = e => {
+    const k = e.target.closest('[data-kab]'); if (k) { const id = k.dataset.kab; KA.offen.has(id) ? KA.offen.delete(id) : KA.offen.add(id); zKunden(); return; } };
+  $('#kaListe').onchange = e => { const c = e.target.closest('[data-kaw]'); if (!c) return; const id = c.dataset.kaw;
+    KA.wahl = c.checked ? [...KA.wahl, id] : KA.wahl.filter(x => x !== id); if (!KA.wahl.length || (c.checked && KA.wahl.length === 1)) KA.e = null; zKunden(); };
+  const ab = $('#kaAb');
+  const zeile = el => { const z = el.closest('[data-kaz]'); return z ? KA.e.k[+z.dataset.kaz] : null; };
+  ab.oninput = e => { if (!KA.e) return; if (e.target.id === 'kaL2') { KA.e.t = e.target.value; return; }
+    const k = zeile(e.target), f = e.target.dataset.kf; if (!k || !f || f === 'ifs') return;
+    k[f] = f === 'sig' ? ifListe(e.target.value) : e.target.value.trim().replace(/\(\)$/, ''); };
+  ab.onchange = e => { if (!KA.e || e.target.dataset.kf !== 'ifs') return; const k = zeile(e.target);
+    if (e.target.value !== '+') { k.ifs = e.target.value ? [e.target.value] : []; return; }
+    if (!(k.sig || []).length) { toast('Erst Signale eintragen'); e.target.value = ''; return; }
+    const name = (prompt('Name der neuen Signalgruppe', '') || '').trim(); if (!name) { e.target.value = ''; return; }
+    const cl = k.e === 2 ? '' : k.cl || ''; const f = sifAnlegen(name, k.sig, k.e, cl); k.ifs = [f.id];
+    toast(f.id + ' · ' + f.name + ' angelegt' + (ifSp() ? ' – der Schaltplan übernimmt sie als SystemInterface' : '')); zKunden(); };
+  ab.onclick = e => {
+    if (!KA.e) return; const id = e.target.id;
+    if (e.target.dataset.kax) { KA.e.k.splice(+e.target.dataset.kax, 1); zKunden(); return; }
+    if (id === 'kaPlus3') { KA.e.k.push({ e:3, cl:'', t:'', sig:[], ifs:[] }); zKunden(); return; }
+    if (id === 'kaPlus4') { const l3 = [...KA.e.k].reverse().find(k => k.e === 3); KA.e.k.push({ e:4, cl:l3 ? l3.cl : '', fn:'', t:'', sig:[], ifs:[] }); zKunden(); return; }
+    if (id === 'kaAbbr') { KA.wahl = []; KA.e = null; zKunden(); return; }
+    if (id === 'kaAnlegen') kaAnlegen();
+  };
+  $('#kaCsv').onclick = kaCsv; $('#kaCsvIf').onclick = kaCsvIf;
+}
+function gdSichtZeigen(){
+  const ka = GD.sicht === 'ka';
+  $$('[data-gdsicht]').forEach(b => b.classList.toggle('an', b.dataset.gdsicht === (ka ? 'ka' : 'issues')));
+  $('#gdKa').hidden = !ka; $$('.gd-issues').forEach(x => x.style.display = ka ? 'none' : '');
+}
+function kaAnlegen(){
+  if (sperre) return;
+  const L = kaSammeln(), gew = KA.wahl.map(id => L.find(x => x.id === id)).filter(Boolean), E = KA.e, fe = $('#kaFehler');
+  if (!gew.length || !E) return;
+  if (!norm(E.t)) { fe.textContent = 'Text der L2 fehlt.'; $('#kaL2').focus(); return; }
+  const leer = E.k.slice(1).findIndex(k => !norm(k.t)); if (leer >= 0) { fe.textContent = 'Text der L' + E.k[leer + 1].e + ' fehlt.'; return; }
+  if (E.k.slice(1).some((k, i) => k.e === 4 && !E.k.slice(1, i + 1).some(x => x.e === 3))) { fe.textContent = 'Eine L4 braucht eine L3 darüber.'; return; }
+  const iid = gew[0].iid, a = auAuftrag(iid, true);
+  const l2 = { id:auNeueId(iid, 2), ebene:2, eltern:gew[0].id, t:norm(E.t), art:'neu', deckt:gew.map(x => x.id) };
+  if (E.k[0].sig && E.k[0].sig.length) l2.sig = E.k[0].sig.slice(); if (E.k[0].ifs && E.k[0].ifs.length) l2.ifs = E.k[0].ifs.slice();
+  a.reqs.push(l2);
+  let l3 = null, n = 1;
+  E.k.slice(1).forEach(k => {
+    const o = { id:auNeueId(iid, k.e), ebene:k.e, eltern:k.e === 3 ? l2.id : l3.id, t:norm(k.t), art:'neu' };
+    const cl = k.e === 4 ? (k.cl || l3.cl || '') : k.cl; if (cl) o.cl = cl; if (k.e === 4 && k.fn) o.fn = k.fn;
+    if (k.sig && k.sig.length) o.sig = k.sig.slice(); if (k.ifs && k.ifs.length) o.ifs = k.ifs.slice();
+    a.reqs.push(o); n++; if (k.e === 3) l3 = o;
+  });
+  KA.wahl = []; KA.e = null; speichern();
+  toast(l2.id + (n > 1 ? ' mit ' + (n - 1) + ' darunter' : '') + ' angelegt · deckt ' + gew.length + ' Kundenanforderung' + (gew.length > 1 ? 'en' : ''));
+  zKunden();
+}
+function kaCsv(){
+  const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"', L = kaSammeln(), l1 = new Map(L.map(x => [x.id, x])), da = new Set();
+  const z = [['ID','Ebene','Text','Eltern','Cluster','Funktion','Signale','Signalgruppe','Deckt Kundenanforderung','Kundenanforderung (Text)','Issue'].map(q).join(';')];
+  const alle = [];
+  Object.keys(S.auftraege || {}).sort().forEach(iid => (S.auftraege[iid].reqs || []).forEach(r => { if (r.art === 'neu' && !da.has(r.id)) { da.add(r.id); alle.push([iid, r]); } }));
+  alle.sort((x, y) => x[0].localeCompare(y[0]) || x[1].ebene - y[1].ebene || x[1].id.localeCompare(y[1].id));
+  alle.forEach(([iid, r]) => {
+    const d = r.ebene === 2 ? (r.deckt && r.deckt.length ? r.deckt : [r.eltern]) : [];
+    z.push([r.id, 'L' + r.ebene, r.t, r.ebene === 2 ? '' : r.eltern, r.cl, r.fn, (r.sig || []).join(', '), (r.ifs || []).join(', '), d.join(', '),
+      d.map(id => { const x = l1.get(id); return x ? (x.t || x.quelle) : ''; }).filter(Boolean).join(' | '), iid].map(q).join(';'));
+  });
+  if (z.length < 2) { toast('Noch keine neuen Anforderungen in den Aufträgen'); return; }
+  herunterladen('doors_neu_' + new Date().toISOString().slice(0, 10) + '.csv', '\ufeff' + z.join('\r\n'), 'text/csv;charset=utf-8');
+  toast((z.length - 1) + ' neue Anforderungen als CSV');
+}
+function kaCsvIf(){
+  const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"', g = ifAlle();
+  if (!g.length) { toast('Noch keine Signalgruppen'); return; }
+  const z = [['ID','Name','Ebene','Richtung','Cluster','Signale'].map(q).join(';'),
+    ...g.map(f => [f.id, f.name, f.ebene === 'system' ? 'System' : 'Cluster', f.richtung === 'ein' ? 'Eingang' : 'Ausgang', f.cluster || '', (f.signale || []).join(', ')].map(q).join(';'))];
+  herunterladen('signalgruppen_' + new Date().toISOString().slice(0, 10) + '.csv', '\ufeff' + z.join('\r\n'), 'text/csv;charset=utf-8');
 }
 
 /* ───────── Vorlage aus dem Schaltplan (seit 20.12.2026) ─────────
