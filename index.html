@@ -33,7 +33,7 @@ html.im-ap .wbm{margin-right:calc(var(--ap-nav-w,0px) + 10px);min-height:40px;ma
 html.im-ap .nav:not(:has(.nav-r > :not([hidden]):not(.clock):not(#themeBtn):not([href*="WerkbankUnverricht"]):not([data-wb-lizenz]))){display:none}
 </style>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Anforderungsbuch · Kontor</title>
+<title>Anforderungsbuch · Arbeitsplatz</title>
 <meta name="description" content="DOORS-Exporte als ReqIF oder Excel einlesen, Baselines vergleichen und Anforderungen prüfen.">
 <meta name="theme-color" content="#06090E">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='8'%20fill='%2306090E'/%3E%3Cg%20transform='translate%2816%2016%29%20scale%280.19%29%20translate%28-60%20-56%29'%3E%3Cpath%20d='M26%2C16%20V62%20A34%2C34%200%200%200%2094%2C62%20V16'%20fill='none'%20stroke='%23EDF0F3'%20stroke-width='22'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3Ccircle%20cx='60'%20cy='64'%20r='18.5'%20fill='%23F2B33D'/%3E%3C/g%3E%3C/svg%3E">
@@ -532,12 +532,51 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
      ruft über WBBeispiel.tun('laden'|'leeren') zurück. So verdeckt nichts den Inhalt. */
   var imAp = false, an0 = false, t0 = '';
   try { imAp = /[?&]im=arbeitsplatz(&|$)/.test(location.search) && window.parent !== window && !!window.parent.document; } catch (e) { imAp = false; }
+  /* Seit 21.12.2026 (Ketten-Review, Maik): eine Beispiel-Kette für alle Werkzeuge im Arbeitsplatz.
+     Steht der Arbeitsplatz im Beispiel (Gerät ohne echte Lesekopien der Kette), legt er die Beispiel-Lesekopien
+     (Issues mit L1, aktives Issue, Anforderungsbuch mit L1–L4, Schaltplan) in sessionStorage „wb-ap-beispiel“.
+     Im Reiter liest das Werkzeug sie, solange der echte Wert fehlt. Schreiben in fremde Lesekopien und Eingänge
+     bleibt im Arbeitsspeicher; die eigene Lesekopie schreibt das Werkzeug echt (erster echter Import beendet das
+     Beispiel). Nicht in KapazitätenPlaner/Zeiterfassung (Quelle der Issues), NoteOS, IdeaHub, Belegungsplan. */
+  var kette = null;
+  (function () {
+    var wz = (location.pathname.split('/')[1] || '').toLowerCase();
+    if (!imAp || /^(kapazitaetenplaner|noteos|ideahub|belegungsplan)$/.test(wz)) return;
+    var P = window.Storage && Storage.prototype; if (!P) return;
+    var oGet = P.getItem, oSet = P.setItem, oDel = P.removeItem, schatten = {}, cache = null;
+    var EIGEN = { anforderungsbuch:'wb-anforderungsbuch-data', schaltplan:'wb-schaltplan-data' }[wz] || '';
+    var EINGANG = { 'wb-anf-fn':1, 'wb-anf-neu':1, 'wb-sif-neu':1, 'wb-produktiv-zuordnung':1, 'wb-zeit-eingang':1, 'wb-wirkkette-ergebnis':1 };
+    function demo() {
+      try { var r = sessionStorage.getItem('wb-ap-beispiel'); if (!r) return null;
+        if (!cache || cache.r !== r) cache = { r:r, d:JSON.parse(r) }; return cache.d; } catch (e) { return null; }
+    }
+    function hat(d, k) { return !!d && Object.prototype.hasOwnProperty.call(d, k); }
+    function fremd(k) { var d = demo(); return !!d && k !== EIGEN && (hat(d, k) || EINGANG[k]); }
+    P.getItem = function (k) {
+      if (this === localStorage) {
+        if (Object.prototype.hasOwnProperty.call(schatten, k) && demo()) return schatten[k];
+        var echt = oGet.call(this, k), d = demo();
+        if (echt === null && hat(d, k)) return d[k];
+        return echt;
+      }
+      return oGet.call(this, k);
+    };
+    P.setItem = function (k, v) { if (this === localStorage && fremd(k)) { schatten[k] = String(v); return; } return oSet.call(this, k, v); };
+    P.removeItem = function (k) { if (this === localStorage && fremd(k)) { schatten[k] = null; return; } return oDel.call(this, k); };
+    kette = function () { return !!demo(); };
+  })();
   function melden() {
     try { window.parent.postMessage({ typ:'wb-beispiel', an:an0, text:t0, laden:typeof o.laden === 'function', leeren:typeof o.leeren === 'function' }, location.origin); } catch (e) {}
   }
   function setzen(an, opt) {
     o = opt || o || {};
     if (an && schaufenster()) an = false;
+    /* Beispiel-Kette aus dem Arbeitsplatz: immer als Beispiel kennzeichnen; „Ausblenden“ beendet sie für die Sitzung */
+    if (imAp && kette && kette() && !schaufenster()) {
+      var eig = o; an = true;
+      o = { text:'Beispiel-Issue aus dem Arbeitsplatz · ' + (eig.text || 'wird nicht gespeichert'), laden:eig.laden,
+        leeren:function () { try { sessionStorage.setItem('wb-beispiel-aus', '1'); sessionStorage.removeItem('wb-ap-beispiel'); } catch (e) {} location.reload(); } };
+    }
     if (imAp) {
       var t = an ? (o.text || '') : '';
       if (an !== an0 || t !== t0) { an0 = !!an; t0 = t; melden(); }
@@ -668,9 +707,9 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
 
 <header class="nav">
   <div class="nav-in">
-    <a class="brand" href="https://maikunverricht.github.io/Kontor/">
+    <a class="brand" href="https://maikunverricht.github.io/Arbeitsplatz/">
       <span class="mark" aria-hidden="true"><svg viewBox="15 5 90 102"><path d="M26,16 V62 A34,34 0 0 0 94,62 V16" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="64" r="18.5" fill="var(--amber,#F2B33D)"/></svg></span>
-      <b>Kontor</b>
+      <b>Arbeitsplatz</b>
     </a>
     <span class="nav-tag">Anforderungsbuch</span>
     <div class="nav-r">
@@ -1013,6 +1052,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
      Prüfschlüssel der Lizenzstelle ist eingetragen.
      ══════════════════════════════════════════════════════════════ -->
 <script>
+/* ═══ WBTor-Start: WBLizenz und WBTor (Lizenzprüfung) – gleich in allen Werkzeugen ═══ */
 /* ============================================================
    WBLizenz — Lizenzbaustein für das Kontor
    ------------------------------------------------------------
@@ -1273,7 +1313,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 .wbl-in ul{margin:0 0 18px;padding-left:18px;color:var(--text-2,var(--muted,#9BA6B2));\
  font:400 14.5px/1.7 var(--display,system-ui,sans-serif)}\
 .wbl-was{margin:18px 0 6px!important;color:var(--text-3,var(--muted-2,#6B7683))!important;\
- font:400 11px/1.4 var(--mono,ui-monospace,Menlo,monospace)!important;\
+ font:400 10.5px/1.4 var(--mono,ui-monospace,Menlo,monospace)!important;\
  letter-spacing:.14em;text-transform:uppercase}\
 .wbl-in textarea{width:100%;box-sizing:border-box;min-height:96px;resize:vertical;\
  background:var(--glass,var(--panel2,rgba(255,255,255,.05)));color:var(--text,var(--txt,#EDF0F3));\
@@ -1678,6 +1718,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 
   global.WBTor = WBTor;
 })(window);
+/* ═══ WBTor-Ende */
 </script>
 
 <script>
@@ -1770,7 +1811,7 @@ WBTor({
 });
 </script>
 <script>
-/* ═══ WBAblage · Auftragsordner (gemeinsam für alle Werkzeuge, seit 18.11.2026) ═══
+/* ═══ WBAblage-Start · Auftragsordner (gemeinsam für alle Werkzeuge, seit 18.11.2026) ═══
    Alle Werkzeuge liegen unter maikunverricht.github.io und teilen damit IndexedDB
    und localStorage. Die Wurzel (Netzlaufwerk oder per OneDrive synchronisierter
    SharePoint-Ordner) wird einmal gewählt; der Ordner-Zugriff liegt in der
@@ -1910,10 +1951,11 @@ WBTor({
   }
   window.WBAblage = { UNTER, kann, cfg, cfgSetzen, ordnerName, linkFuer, wurzelWaehlen, wurzel, finde, pruefen, anlegen, ablegen, geruestZip, aktiv, aktivSetzen, ordnerVon, sichern };
 })();
+/* ═══ WBAblage-Ende */
 
 </script>
 <script>
-/* ═══ WBGedaechtnis · Issue-Archiv (gemeinsam für KapazitätenPlaner und Anforderungsbuch, seit 15.12.2026) ═══
+/* ═══ WBGedaechtnis-Start · Issue-Archiv (gemeinsam für KapazitätenPlaner und Anforderungsbuch, seit 15.12.2026) ═══
    Jedes Issue, das einmal in der Planungsdatei stand, bleibt hier mit seinem
    Freitext erhalten – auch wenn es später aus dem Export fällt. IndexedDB
    „wb-gedaechtnis“, Store kv, Schlüssel issues. Nur auf diesem Gerät.
@@ -2019,6 +2061,7 @@ async function idbGet(k){ const db = await idb(); return new Promise((ok, nein) 
 async function idbPut(k, v){ const db = await idb(); return new Promise((ok, nein) => { const t = db.transaction('kv','readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => nein(t.error); }); }
 
 async function speichern(){
+  if (beispiel && !sperre && !speichern.hinweis) { speichern.hinweis = true; toast('Beispiel – Änderungen werden nicht gespeichert'); }
   if (sperre || beispiel) return;
   S.updated = new Date().toISOString();
   try { await idbPut('data', S); } catch (e) { toast('Speichern fehlgeschlagen: ' + e.message); return; }
@@ -2728,6 +2771,17 @@ function beispielBestand(){
       zuordnung:{ id:'ID', text:'ReqIF.Text', kap:'ReqIF.ChapterName' }, attrNamen:['Komponente','Status','ASIL','Verifikation'], reqs };
   };
   const s = leer(); s.staende = [bau('B3', true), bau('B4', false)]; s.aktuell = 'B4'; s.vergleich = { a:'B3', b:'B4' };
+  /* Seit 21.12.2026 (Ketten-Review): eine durchgehende Beispiel-Kette L1 → L4 zum Beispiel-Issue, passend zu Schaltplan,
+     Funktionsentwurf, CodeCompare und TestcaseManager (Funktion SCRDos_CalcDem, Signale SCRDos_mfDosDes/ExhTSens_tUs). */
+  const iid = 'RQONE00012345';
+  s.auftraege[iid] = {
+    l1:[{ id:iid + '-L1', quelle:'Kunde meldet Harnstoff-Ablagerungen nach Kaltstarts bei −7 °C. Die Dosierung soll erst beginnen, wenn das Abgas vor dem Kat warm genug ist (etwa 423 K).',
+      t:'Die SCR-Dosierung muss nach einem Kaltstart gesperrt bleiben, bis ExhTSens_tUs 423 K erreicht.' }],
+    reqs:[
+      { id:'SWR-SCRDos-010', ebene:2, eltern:iid + '-L1', t:'SCRDos_mfDosDes muss 0 sein, solange ExhTSens_tUs unter 423 K liegt.', art:'betroffen', release:'Release 2.0', sig:['SCRDos_mfDosDes', 'ExhTSens_tUs'] },
+      { id:iid + '-L3-01', ebene:3, eltern:'SWR-SCRDos-010', t:'Der Cluster SCR sperrt die Dosiermenge, solange das Abgas vor Kat kalt ist.', art:'neu', cl:'SCR', sig:['SCRDos_mfDosDes'] },
+      { id:iid + '-L4-01', ebene:4, eltern:iid + '-L3-01', t:'SCRDos_CalcDem() muss SCRDos_mfDosDes auf 0 setzen, solange ExhTSens_tUs < 423 K ist.', art:'neu', cl:'SCR', fn:'SCRDos_CalcDem', sig:['SCRDos_mfDosDes', 'ExhTSens_tUs'] },
+      { id:iid + '-L4-02', ebene:4, eltern:iid + '-L3-01', t:'Das Dosierventil muss geschlossen bleiben, solange die Dosierung gesperrt ist.', art:'neu', cl:'SCR', sig:['DosVlv_stVlv'] } ] };
   return s;
 }
 
@@ -2815,7 +2869,11 @@ function auL1Befund(x){
   const w = weichRegex(); if (w && (w.lastIndex = 0, w.test(x.t))) return 'weiches Wort';
   return '';
 }
-function kpLesen(){ try { const d = JSON.parse(localStorage.getItem(LS_KP) || 'null'); return d && Array.isArray(d.auftraege) ? d : null; } catch (e) { return null; } }
+function kpLesen(){ try { const d = JSON.parse(localStorage.getItem(LS_KP) || 'null'); return d && Array.isArray(d.auftraege) ? d : (beispiel ? BSP_KP : null); } catch (e) { return null; } }
+/* Seit 21.12.2026: Beispiel-Issue für das Beispiel ohne Planungsdatei (gleiches Issue wie im Arbeitsplatz-Beispiel) */
+const BSP_KP = { quelle:'beispiel', beispiel:true, angemeldet:'', auftraege:[
+  { id:'RQONE00012345', titel:'SCR-Dosierung bei Kaltstart anpassen', bc:'Release 2.0', fcs:['SCRDos'], imV:true, beteiligt:[],
+    l1:[{ t:'Kunde meldet Harnstoff-Ablagerungen nach Kaltstarts bei −7 °C. Die Dosierung soll erst beginnen, wenn das Abgas vor dem Kat warm genug ist (etwa 423 K).' }] } ] };
 function spLesen(){ try { return JSON.parse(localStorage.getItem('wb-schaltplan-data') || 'null'); } catch (e) { return null; } }
 function feLesen(){ try { return JSON.parse(localStorage.getItem('wb-funktionsentwurf-stand') || 'null'); } catch (e) { return null; } }
 function auAuftrag(iid, anlegen){
@@ -3308,7 +3366,8 @@ async function gdLaden(){
 /* Lesekopie des Planers mit ins Archiv nehmen – falls der Planer das selbst noch nicht getan hat */
 async function gdNachziehen(){
   const kp = kpLesen();
-  if (window.WBGedaechtnis && !sperre && !gdSchaufenster() && kp && kp.auftraege.length) {
+  /* Beispiel-Issues (eingebaut oder aus dem Arbeitsplatz) kommen nie ins Gedächtnis */
+  if (window.WBGedaechtnis && !sperre && !gdSchaufenster() && kp && !kp.beispiel && kp.auftraege.length) {
     try { await WBGedaechtnis.merken(kp.auftraege, { export:false }); } catch (e) { console.warn(e); }
   }
   gdLaden();
@@ -3895,7 +3954,10 @@ async function boot(){
   else {
     try { const d = await idbGet('data'); if (d && Array.isArray(d.staende)) S = Object.assign(leer(), d); } catch (e) { console.warn(e); }
     /* Noch nichts eingelesen: Beispiel zeigen, bis ein echter Stand kommt (nur im Arbeitsspeicher) */
-    if (!S.staende.length && !(S.interfaces || []).length) { S = Object.assign(beispielBestand(), { weich:S.weich }); beispiel = true; }
+    /* Seit 21.12.2026 (Ketten-Review): Beispiel nur, solange es auch keine echten Issues gibt. Mit Planungsdatei, aber ohne
+       DOORS-Stand bleibt der Bestand leer und L1–L4 der Issues werden gespeichert (vorher gingen sie beim Neuladen verloren). */
+    const kpE = kpLesen(), echteIssues = !!(kpE && !kpE.beispiel && kpE.auftraege.length) || Object.keys(S.auftraege || {}).length > 0;
+    if (!S.staende.length && !(S.interfaces || []).length && !echteIssues) { S = Object.assign(beispielBestand(), { weich:S.weich }); beispiel = true; }
   }
   if (!Array.isArray(S.interfaces)) S.interfaces = [];
   if (!hashFolgen()) zeichnen();
@@ -4025,17 +4087,18 @@ if (window.WBTor && WBTor.start) WBTor.start(boot); else boot();
       var s = S[sk]; if (!s) { el.hidden = true; return; } el.hidden = false;
       var folgt = sk !== k && !!S[k];
       if (au && s.kp && au.schritte && au.schritte[s.kp]) st = au.schritte[s.kp].status || '';
-      var w = WEITER[sk] && S[WEITER[sk]], f = FARBE[st], h = folgt ? S[k] : null, zu = folgt && s.id ? s : null;
+      /* seit 21.12.2026: ist der nächste Schritt dieses Werkzeug selbst, zeigt „weiter“ den danach */
+      var wk = WEITER[sk] === k ? WEITER[k] : WEITER[sk], w = wk && S[wk], f = FARBE[st], h = folgt ? S[k] : null, zu = folgt && s.id ? s : null;
       el.setAttribute('aria-label', (folgt ? 'Issue steht in ' : 'Prozessschritt ') + marke(s));
       var key = [k, sk, ak && ak.id, ak && ak.titel, st, w && w.name].join('|'); if (key === letzt) return; letzt = key;
       var wh = href(w), zh = href(zu);
       el.innerHTML =
         (folgt ? '<span class="wbm-is">Issue in</span>' : '')
         + '<span class="wbm-s"' + (f ? ' title="Schritt ' + esc(f[1]) + ' (KapazitätenPlaner)"' : '') + '><span class="wbm-d" style="background:' + (f ? f[0] : 'transparent') + ';' + (f ? '' : 'border:1px solid currentColor;opacity:.5') + '"></span><b>' + esc(marke(s)) + '</b></span>'
-        + '<span class="wbm-i">' + (ak && ak.id ? '<code>' + esc(ak.id) + '</code> ' + esc(ak.titel || '') + (f ? ' · ' + esc(f[1]) : '') : '<span class="wbm-k">kein aktives Issue – ' + (/[?&]im=arbeitsplatz(&|$)/.test(location.search) ? 'an der Uhr im Produktiv-Dashboard wählen' : 'im Kontor oder KapazitätenPlaner wählen') + '</span>') + '</span>'
+        + '<span class="wbm-i">' + (ak && ak.id ? '<code>' + esc(ak.id) + '</code> ' + esc(ak.titel || '') + (f ? ' · ' + esc(f[1]) : '') : '<span class="wbm-k">kein aktives Issue – ' + (/[?&]im=arbeitsplatz(&|$)/.test(location.search) ? 'an der Uhr im Produktiv-Dashboard wählen' : 'im Arbeitsplatz oder KapazitätenPlaner wählen') + '</span>') + '</span>'
         + (h ? '<span class="wbm-hier" title="Dieses Werkzeug gehört zu ' + esc(marke(h)) + '. Das Issue steht schon bzw. noch in ' + esc(marke(s)) + '.">hier: ' + esc(marke(h)) + ' · nachschlagen'
             + (zu ? (zh ? ' <a href="' + esc(zh) + '" data-wbm-zu="1">zu ' + esc(h.id && h.id === zu.id ? (zu.nr ? zu.nr + ' ' : '') + zu.name : zu.wz) + ' ↩</a>' : '') : '') + '</span>' : '')
-        + (w ? (wh ? '<a href="' + esc(wh) + '" data-wbm-weiter="' + esc(WEITER[sk]) + '">weiter: ' + esc(marke(w)) + ' →</a>' : '<span class="wbm-k">weiter: ' + esc(marke(w)) + '</span>') : '');
+        + (w ? (wh ? '<a href="' + esc(wh) + '" data-wbm-weiter="' + esc(wk) + '">weiter: ' + esc(marke(w)) + ' →</a>' : '<span class="wbm-k">weiter: ' + esc(marke(w)) + '</span>') : '');
       var a = el.querySelector('a[data-wbm-weiter]'); if (a) a.addEventListener('click', function(e){ oeffnen(w, e); });
       var b = el.querySelector('a[data-wbm-zu]'); if (b) b.addEventListener('click', function(e){ oeffnen(zu, e); });
     }
