@@ -2763,6 +2763,7 @@ function binden(){
     /* Gedächtnis: neue Planungsdatei archivieren, Änderungen aus anderen Fenstern nachladen */
     if (e.key === LS_ANF_NEU && e.newValue) setTimeout(auVorlage, 200);
     if (e.key === 'wb-anf-zeige' && e.newValue) setTimeout(auZeigen, 200);
+    if (e.key === LS_ANF_FN && e.newValue) setTimeout(auFnEingang, 100);
     if (e.key === LS_KP) gdNachziehen();
     else if (!e.key || e.key === 'wb-gedaechtnis-stand') gdLaden();
     else if (e.key === 'wb-schaltplan-data' && UI.reiter === 'gedaechtnis') zGedaechtnis(); });
@@ -3869,6 +3870,22 @@ function auVorlage(){
   auDialog(iid, kpA, r);
 }
 
+/* Funktion an eine L4 hängen (seit 21.12.2026, Maik): Funktionsentwurf („L4 zuordnen“) und CodeCompare
+   (Review: geänderte Funktion ohne L4) legen [{ id, auftrag, fn, zeit }] in wb-anf-fn ab und tragen den
+   Funktions-Tag sofort in die Lesekopie ein. Hier landet er im Bestand (IndexedDB). fn '' löst die Zuordnung. */
+const LS_ANF_FN = 'wb-anf-fn';
+async function auFnEingang(){
+  let l = null; try { l = JSON.parse(localStorage.getItem(LS_ANF_FN) || 'null'); } catch (e) {}
+  if (!Array.isArray(l) || !l.length || sperre || beispiel) return;
+  try { localStorage.removeItem(LS_ANF_FN); } catch (e) {}
+  let n = 0;
+  l.forEach(v => { const a = v && S.auftraege && S.auftraege[v.auftrag], r = a && (a.reqs || []).find(x => x.id === v.id);
+    if (!r) return; const fn = String(v.fn || '').replace(/\(\)$/, '').trim();
+    if ((r.fn || '') === fn) return; if (fn) r.fn = fn; else delete r.fn; n++; });
+  if (!n) return;
+  await speichern(); zeichnen(); toast(n === 1 ? 'Funktion an die L4 gehängt' : n + ' Funktionen an L4 gehängt');
+}
+
 /* ───────── Start ───────── */
 async function boot(){
   binden();
@@ -3883,7 +3900,7 @@ async function boot(){
   if (!Array.isArray(S.interfaces)) S.interfaces = [];
   if (!hashFolgen()) zeichnen();
   gdNachziehen();
-  setTimeout(auVorlage, 200); setTimeout(auZeigen, 250);
+  setTimeout(auVorlage, 200); setTimeout(auZeigen, 250); setTimeout(auFnEingang, 300);
 }
 /* Sprungziele aus dem Kontor: #auftraege/system, #auftraege/software, #interfaces, #interfaces/cluster … */
 function hashFolgen(){
