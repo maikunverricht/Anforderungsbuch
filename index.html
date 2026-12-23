@@ -137,10 +137,10 @@ html[data-theme="light"] .moon{display:none}
 body{overflow:auto;overflow-x:hidden}
 #main{position:relative;z-index:1;max-width:var(--max);margin:0 auto;
   padding:calc(78px + env(safe-area-inset-top)) var(--pad) calc(40px + env(safe-area-inset-bottom))}
-#topbar{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:14px 2px 4px}
-#topbar h1{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.03em;font-weight:800;font-variation-settings:'wdth' 108}
-#topbar h1 em{font-style:italic;font-weight:700;background:linear-gradient(90deg,var(--em-1),var(--em-2) 55%,var(--em-3));
-  -webkit-background-clip:text;background-clip:text;color:transparent}
+/* Name steht in der Kopfzeile: Titel nur noch für Vorleseprogramme */
+.nur-vorlesen{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#topbar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:14px 0 12px}
+#topbar .reiter{margin:0}
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin-bottom:6px}
 .tb-r{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px;border-radius:100px;border:1px solid var(--glass-edge);
@@ -291,7 +291,8 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
 
 @media (max-width:760px){
   :root{--pad:14px}
-  .nav-tag,.clock,.hide-sm{display:none}
+  .brand b,.clock,.hide-sm{display:none}   /* am Handy zeigt die Kopfzeile den Werkzeugnamen */
+  .nav-tag{border:0;padding:0;margin:0;font:800 15px/1 var(--display);letter-spacing:-.01em;text-transform:none;color:var(--text)}
   .kz{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rq{grid-template-columns:1fr}
   .rq .mt{grid-column:1}
@@ -300,7 +301,7 @@ dialog.dlg::backdrop{background:rgba(0,0,0,.45)}
   .zuo label{margin-top:6px}
   .st{grid-template-columns:1fr}
   .st .akt-l{justify-content:flex-start}
-}
+}@media (max-width:370px){.nav-tag{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ───────── Aufträge (L1 → L4) ───────── */
@@ -832,7 +833,7 @@ function WBAufbau(o){
   }, true);
 }
 /* ═══ WBAufbau-Ende ═══ */
-WBAufbau({ id:'anf', flaeche:'#main', stufen:['#topbar', '#kz button', '#reiter', '.ansicht.an > .leiste', '.ansicht.an .au-kz > div', '.ansicht.an .liste > *', '.ansicht.an .regel'],
+WBAufbau({ id:'anf', flaeche:'#main', stufen:['#kz button', '#topbar', '.ansicht.an > .leiste', '.ansicht.an .au-kz > div', '.ansicht.an .liste > *', '.ansicht.an .regel'],
   gleiten:'.reiter' });
 </script>
 </head>
@@ -859,29 +860,25 @@ WBAufbau({ id:'anf', flaeche:'#main', stufen:['#topbar', '#kz button', '#reiter'
 </header>
 
 <main id="main">
+  <h1 class="nur-vorlesen">Anforderungsbuch</h1>
+  <div class="kz" id="kz"></div>
+
   <section id="topbar">
-    <div>
-      <div class="eyebrow">SWE.1 · Anforderungen aus DOORS</div>
-      <h1>Anforderungs<em>buch.</em></h1>
-    </div>
+    <nav class="reiter" id="reiter" aria-label="Ansichten">
+      <button type="button" data-r="bestand" class="an">Bestand</button>
+      <button type="button" data-r="auftraege">Aufträge</button>
+      <button type="button" data-r="interfaces">Interfaces</button>
+      <button type="button" data-r="gedaechtnis">Gedächtnis</button>
+      <button type="button" data-r="vergleich">Vergleich</button>
+      <button type="button" data-r="pruefung">Prüfung</button>
+      <button type="button" data-r="staende">Stände</button>
+    </nav>
     <div class="tb-r">
       <select class="sel" id="standWahl" aria-label="Angezeigter Stand"></select>
       <button class="btn haupt" id="importBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Stand einlesen</button>
     </div>
   </section>
-
-  <div class="kz" id="kz"></div>
-
-  <nav class="reiter" id="reiter" aria-label="Ansichten">
-    <button type="button" data-r="bestand" class="an">Bestand</button>
-    <button type="button" data-r="auftraege">Aufträge</button>
-    <button type="button" data-r="interfaces">Interfaces</button>
-    <button type="button" data-r="gedaechtnis">Gedächtnis</button>
-    <button type="button" data-r="vergleich">Vergleich</button>
-    <button type="button" data-r="pruefung">Prüfung</button>
-    <button type="button" data-r="staende">Stände</button>
-  </nav>
 
   <section class="ansicht an" id="v-bestand" aria-label="Bestand">
     <div class="leiste">
